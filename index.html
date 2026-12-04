@@ -4,116 +4,129 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vol Score">
-<title>Vol Score</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#0b4f8a">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Vol Score</title>
 <style>
-/* VOICE: calm, exact, a pocket instrument for 09:08.
-   IDEA: a printed instrument card from a plate book; the result is the plate figure.
-   PICTURE: the live range bar, big number and score dial for each card.
-   COLOUR and TYPE: white plate, ink #10131a, carmine for big days, prussian for calm; Literata throughout.
-   LAYOUT: one column, one card. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8ebf1);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e3e6ec,#252a33);--panel:light-dark(#f6f7f9,#161a21);--car:light-dark(#c1121f,#ff5a66);--pru:light-dark(#0b4f8a,#6fb0ee);--mid:light-dark(#8a6d1f,#d9b25a)}
+/* VOICE: a native-feeling iPhone utility — quiet, exact, one answer at a time.
+   IDEA: an instrument readout: the expected range is the dial, the inputs are the gauges feeding it.
+   PICTURE: the result card with the big expected range and a quiet/normal/big band with a marker.
+   COLOUR and TYPE: system font (SF Pro on iPhone), grouped grey ground, deep navy result card, red only for big days.
+   LAYOUT: one column, max 560px: app bar, result, inputs, history, status. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f3f6,#000000);--card:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#0f1420,#f2f3f6);
+  --mute:light-dark(#6b7280,#98989f);--line:light-dark(#e5e7eb,#2c2c2e);--field:light-dark(#f4f5f8,#2c2c2e);
+  --navy:#0b2545;--navy2:#13315c;--big:#e5484d;--norm:#f5a524;--calm:#3e9bff;--ok:light-dark(#0f7b3f,#4ade80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,'Times New Roman',serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-h1,h2{font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
-.mu{color:var(--mute)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+.num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.top{padding:22px max(5vw,16px) 10px;max-width:1240px;margin:0 auto}
-.top h1{font-size:clamp(30px,6vw,44px)}
-.top p{margin:6px 0 0;font-size:15px}
-.wrap{max-width:1240px;margin:0 auto;padding:6px max(5vw,16px) 28px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-.wrap,.top{max-width:640px}
-.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
-.card h2{font-size:24px}
-.card .when{font-size:14px;margin:4px 0 14px}
-.res{background:var(--panel);border-radius:12px;padding:16px;margin-bottom:16px}
-.big{font-size:clamp(40px,11vw,56px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.big small{font-size:20px;font-weight:600;margin-left:6px}
-.sub{margin-top:6px;font-size:16px}
-.chance{font-weight:700}
-.hi{color:var(--car)}.lo{color:var(--pru)}.md{color:var(--mid)}
-.meter{height:12px;border-radius:6px;background:var(--line);margin:12px 0 4px;overflow:hidden}
-.meter i{display:block;height:100%;border-radius:6px;background:currentColor;transition:width .35s ease}
-.scale{display:flex;justify-content:space-between;font-size:13px}
+.app{max-width:560px;margin:0 auto;padding:8px 16px 28px}
+.bar{display:flex;align-items:baseline;justify-content:space-between;padding:10px 4px 12px}
+.bar h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em}
+.bar .d{color:var(--mute);font-size:15px}
+.hero{background:linear-gradient(160deg,var(--navy2),var(--navy));color:#fff;border-radius:18px;padding:18px 18px 16px;box-shadow:0 8px 24px rgba(11,37,69,.25)}
+.hero .lab{font-size:13px;opacity:.75;letter-spacing:.01em}
+.hero .val{font-size:52px;font-weight:700;letter-spacing:-.03em;line-height:1.05;margin-top:2px}
+.hero .val small{font-size:20px;font-weight:600;opacity:.85;margin-left:4px;letter-spacing:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.14);white-space:nowrap}
+.chip.big{background:var(--big)}.chip.norm{background:var(--norm);color:#1a1200}.chip.calm{background:var(--calm)}
+.band{position:relative;margin:18px 0 6px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--calm) 0 33%,var(--norm) 33% 66%,var(--big) 66% 100%);opacity:.9}
+.band i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.35);transition:left .35s ease}
+.bandlab{display:flex;justify-content:space-between;font-size:12px;opacity:.75}
 </style>
-<header class="top">
-  <h1>Vol score</h1>
-  <p class="mu">Type the numbers at 09:08; the expected day range updates as you go. Same rules and history as the SK-I Vol card.</p>
-</header>
-<main class="wrap">
+<main class="app">
+  <header class="bar"><h1>Vol Score</h1><span class="d num" id="today"></span></header>
 
-<section class="card" id="vol">
-  <div class="res" id="volRes">
-    <div class="mu" style="font-size:14px">Expected day range, high to low</div>
-    <div class="big" id="vBig">–</div>
-    <div class="sub"><span class="chance" id="vChance">–</span> <span class="mu" id="vScore"></span></div>
-    <div class="meter" id="vMeterWrap"><i id="vMeter" style="width:0"></i></div>
-    <div class="scale mu"><span>quiet</span><span>normal</span><span>big</span></div>
-    <div class="note mu" id="auto" style="margin-top:10px"></div>
-  </div>
+  <section class="hero" aria-live="polite">
+    <div class="lab">Expected day range · high to low</div>
+    <div class="val num" id="vBig">–</div>
+    <div class="chips"><span class="chip" id="vChance">Enter the numbers below</span><span class="chip" id="vScore" hidden></span></div>
+    <div class="band" id="band"><i id="vMark" style="left:0;display:none"></i></div>
+    <div class="bandlab"><span>Quiet</span><span>Normal</span><span>Big</span></div>
+  </section>
 <style>
-.f{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.f label{font-size:16px;line-height:1.3}
-.f label .mu{display:block;font-size:13px}
-.f input{width:100%;font:600 18px/1 Georgia,serif;font-variant-numeric:tabular-nums;text-align:right;padding:11px 10px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
-.f input:focus{outline:2px solid var(--pru);outline-offset:1px}
-.f .pts{grid-column:1/-1;font-size:13px;text-align:right;margin-top:-2px}
-.f .pts b{font-weight:700}
-.row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-button{font:600 15px Georgia,serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button:focus-visible{outline:2px solid var(--pru)}
+.group{margin-top:22px}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 8px;font-size:13px;color:var(--mute)}
+.ghead b{font-weight:600;color:var(--mute);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 128px;align-items:center;gap:4px 12px;padding:10px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row label{font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px}
+.row .hint{grid-column:1;font-size:12.5px;color:var(--mute);margin-top:-2px}
+.row input{grid-column:2;grid-row:1/span 2;width:100%;font:600 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;text-align:right;
+  padding:10px 12px;min-height:44px;border:0;border-radius:10px;background:var(--field);color:var(--ink);-webkit-appearance:none;appearance:none}
+.row input:focus{outline:2px solid var(--calm);outline-offset:0}
+.pt{font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--field);color:var(--mute)}
+.pt.on{background:var(--navy);color:#fff}
+.btns{display:flex;justify-content:flex-end;padding:10px 4px 0}
+button{font:600 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--calm);cursor:pointer}
+button:focus-visible{outline:2px solid var(--calm)}
 </style>
-  <div class="f"><label for="pc">Nifty, yesterday's close</label><input id="pc" inputmode="decimal" autocomplete="off"></div>
-  <div class="f"><label for="vix">India VIX, yesterday's close<span class="mu">+1 at 15.6 · +2 at 18.9</span></label><input id="vix" inputmode="decimal" autocomplete="off"><div class="pts mu" id="pVix"></div></div>
-  <div class="f"><label for="atr">Average day range, last 10 days (pts)<span class="mu">high to low · +1 at 1.05% · +2 at 1.26%</span></label><input id="atr" inputmode="decimal" autocomplete="off"><div class="pts mu" id="pAtr"></div></div>
-  <div class="f"><label for="pre">Pre-open price at 09:08<span class="mu">gap vs yesterday's close · +1 at 0.35% · +2 at 0.6%</span></label><input id="pre" inputmode="decimal" autocomplete="off"><div class="pts mu" id="pGap"></div></div>
-  <div class="f"><label for="chg">Yesterday's change (pts, + or −)<span class="mu">close to close · +1 at 1%</span></label><input id="chg" inputmode="decimal" autocomplete="off"><div class="pts mu" id="pChg"></div></div>
+  <section class="group">
+    <div class="ghead"><b>Inputs</b><span id="auto"></span></div>
+    <div class="card">
+      <div class="row"><label for="pc">PDC</label><input id="pc" class="num" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint">Nifty, yesterday's close</div></div>
+      <div class="row"><label for="vix">VIX <span class="pt" id="pVix"></span></label><input id="vix" class="num" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint">Yesterday's close · +1 at 15.6 · +2 at 18.9</div></div>
+      <div class="row"><label for="atr">ATR <span class="pt" id="pAtr"></span></label><input id="atr" class="num" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint" id="hAtr">10-day average range, pts · +1 at 1.05% · +2 at 1.26%</div></div>
+      <div class="row"><label for="pre">Pre-Open <span class="pt" id="pGap"></span></label><input id="pre" class="num" inputmode="decimal" autocomplete="off" placeholder="at 09:08"><div class="hint" id="hGap">Price at 09:08 · gap +1 at 0.35% · +2 at 0.6%</div></div>
+      <div class="row"><label for="chg">Chg in Pts <span class="pt" id="pChg"></span></label><input id="chg" class="num" inputmode="decimal" autocomplete="off" placeholder="+ / −"><div class="hint" id="hChg">Yesterday's change, close to close · +1 at 1%</div></div>
+    </div>
+    <div class="btns"><button id="clr" type="button">Clear Pre-Open</button></div>
+  </section>
 <style>
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:14px;font-size:15px}
-th{font-size:13px;font-weight:600;text-align:left;color:var(--mute);padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:bottom}
-td{padding:8px 6px;border-bottom:1px solid var(--line)}
-td.r,th.r{text-align:right;white-space:nowrap}
-tr.on td{background:var(--panel);font-weight:700}
-.note{font-size:13px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th{font-size:12px;font-weight:600;color:var(--mute);text-align:right;padding:10px 12px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:11px 12px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+tbody tr:first-child td{border-top:0}
+tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
+.foot{font-size:12.5px;color:var(--mute);padding:10px 4px 0;line-height:1.45}
 </style>
-  <table aria-label="Vol score history">
-    <thead><tr><th>Score</th><th class="r">Past days</th><th class="r">Big day<br>0.9%+</th><th class="r">Expected range</th></tr></thead>
-    <tbody id="vTab"></tbody>
-  </table>
-  <p class="note mu" id="hist">History: Nifty days 17/11/2020 to 03/12/2026. Expected range = the middle day for that score, at yesterday's close.</p>
-  <div class="row2"><button id="clr" type="button">Clear today's numbers</button><button id="ex" type="button">Fill the 04/12 example</button></div>
-  <p class="note mu">Example values are from 04/12/2026.</p>
-</section>
-
-
+  <section class="group">
+    <div class="ghead"><b>History</b><span>big day = 0.9%+ high to low</span></div>
+    <div class="card">
+      <table aria-label="Vol score history">
+        <thead><tr><th>Score</th><th>Days</th><th>Big day</th><th>Expected</th></tr></thead>
+        <tbody id="vTab"></tbody>
+      </table>
+    </div>
+    <p class="foot" id="hist">Nifty days 17/11/2020 to 03/12/2026. Expected = the middle day for that score, at PDC.</p>
+  </section>
 </main>
 
 <script>
 {
 let VOL = [ // score: past days, % big days (0.9%+), middle day's range % (replaced by data.json)
   [0, 460, 26, 0.715], [1, 308, 46, 0.851], [2, 211, 56, 0.938], [3, 165, 53, 0.929], [4, 128, 75, 1.136], [5, 215, 84, 1.343]];
-const EX = { pc: '25613.65', vix: '15.36', atr: '368', pre: '25677.65', chg: '-56.35' };
 const ids = ['pc', 'vix', 'atr', 'pre', 'chg'];
 const $ = id => document.getElementById(id);
 const num = id => { const v = parseFloat(String($(id).value).replace(/[, ]/g, '').replace('−', '-')); return isFinite(v) ? v : null };
 const fmt = v => Math.round(v).toLocaleString('en-IN');
-const cls = p => p >= 70 ? 'hi' : p >= 45 ? 'md' : 'lo';
+const kind = p => p >= 70 ? 'big' : p >= 45 ? 'norm' : 'calm';
+const dmy = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+const ist = () => new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 6e4);
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+$('today').textContent = dmy(iso(ist()));
 try { const s = JSON.parse(localStorage.getItem('niftyDayCalc') || '{}'); ids.forEach(i => { if (s[i] != null) $(i).value = s[i] }) } catch (_) { }
 function save() { try { const s = {}; ids.forEach(i => s[i] = $(i).value); localStorage.setItem('niftyDayCalc', JSON.stringify(s)) } catch (_) { } }
+const badge = (el, v) => { el.textContent = v == null ? '' : '+' + v; el.className = 'pt' + (v ? ' on' : ''); el.hidden = v == null };
 
 function calc() {
   const pc = num('pc'), vix = num('vix'), atr = num('atr'), pre = num('pre'), chg = num('chg');
-  // ---- Vol
   const pts = {};
   pts.vix = vix == null ? null : vix >= 18.9 ? 2 : vix >= 15.6 ? 1 : 0;
   const ap = pc && atr != null ? 100 * atr / pc : null;
@@ -122,40 +135,38 @@ function calc() {
   pts.gap = gp == null ? null : Math.abs(gp) >= 0.6 ? 2 : Math.abs(gp) >= 0.35 ? 1 : 0;
   const cp = pc && chg != null ? 100 * Math.abs(chg) / (pc - chg) : null;
   pts.chg = cp == null ? null : cp >= 1 ? 1 : 0;
-  $('pVix').innerHTML = pts.vix == null ? '' : `score <b>+${pts.vix}</b>`;
-  $('pAtr').innerHTML = ap == null ? '' : `${ap.toFixed(2)}% of the close · score <b>+${pts.atr}</b>`;
-  $('pGap').innerHTML = gp == null ? '' : `gap ${gp >= 0 ? '+' : '−'}${fmt(Math.abs(pre - pc))} pts (${gp >= 0 ? '+' : '−'}${Math.abs(gp).toFixed(2)}%) · score <b>+${pts.gap}</b>`;
-  $('pChg').innerHTML = cp == null ? '' : `${cp.toFixed(2)}% · score <b>+${pts.chg}</b>`;
+  badge($('pVix'), pts.vix); badge($('pAtr'), pts.atr); badge($('pGap'), pts.gap); badge($('pChg'), pts.chg);
+  $('hAtr').textContent = ap == null ? '10-day average range, pts · +1 at 1.05% · +2 at 1.26%' : `${ap.toFixed(2)}% of PDC · +1 at 1.05% · +2 at 1.26%`;
+  $('hGap').textContent = gp == null ? 'Price at 09:08 · gap +1 at 0.35% · +2 at 0.6%' : `Gap ${gp >= 0 ? '+' : '−'}${fmt(Math.abs(pre - pc))} pts (${gp >= 0 ? '+' : '−'}${Math.abs(gp).toFixed(2)}%) · +1 at 0.35% · +2 at 0.6%`;
+  $('hChg').textContent = cp == null ? "Yesterday's change, close to close · +1 at 1%" : `${cp.toFixed(2)}% · +1 at 1%`;
   const known = Object.values(pts).filter(v => v != null), sc = known.reduce((a, b) => a + b, 0), all = known.length === 4;
   const row = VOL[Math.min(sc, 5)];
   if (pc && known.length) {
     $('vBig').innerHTML = `${fmt(row[3] / 100 * pc)}<small>pts · ${row[3].toFixed(2)}%</small>`;
-    $('vChance').textContent = `${row[2]}% chance of a big day`; $('vChance').className = 'chance ' + cls(row[2]);
-    $('vScore').textContent = all ? `· score ${sc} of 7` : `· score ${sc} so far (fill all four)`;
-    $('vMeter').style.width = Math.min(100, row[3] / 1.6 * 100) + '%'; $('vMeterWrap').className = 'meter ' + cls(row[2]);
-  } else { $('vBig').textContent = '–'; $('vChance').textContent = 'Enter yesterday\'s close and the checks'; $('vChance').className = 'chance mu'; $('vScore').textContent = ''; $('vMeter').style.width = '0' }
-  $('vTab').innerHTML = VOL.map(r => `<tr class="${pc && known.length && r === row ? 'on' : ''}"><td>${r[0] === 5 ? '5+' : r[0]}</td><td class="r">${r[1]}</td><td class="r">${r[2]}%</td><td class="r">${pc ? fmt(r[3] / 100 * pc) + ' pts · ' : ''}${r[3].toFixed(2)}%</td></tr>`).join('');
+    $('vChance').textContent = `${row[2]}% chance of a big day`; $('vChance').className = 'chip ' + kind(row[2]);
+    $('vScore').hidden = false; $('vScore').textContent = all ? `Score ${sc} / 7` : `Score ${sc} · add Pre-Open`;
+    const m = $('vMark'); m.style.display = ''; m.style.left = Math.max(2, Math.min(98, (row[3] - 0.6) / (1.45 - 0.6) * 100)) + '%';
+  } else { $('vBig').textContent = '–'; $('vChance').textContent = 'Enter the numbers below'; $('vChance').className = 'chip'; $('vScore').hidden = true; $('vMark').style.display = 'none' }
+  $('vTab').innerHTML = VOL.map(r => `<tr class="${pc && known.length && r === row ? 'on' : ''}"><td>${r[0] === 5 ? '5+' : r[0]}</td><td>${r[1]}</td><td>${r[2]}%</td><td>${pc ? fmt(r[3] / 100 * pc) + ' · ' : ''}${r[3].toFixed(2)}%</td></tr>`).join('');
   save();
 }
 ids.forEach(i => $(i).addEventListener('input', calc));
-$('clr').addEventListener('click', () => { ['pre', 'chg'].forEach(i => $(i).value = ''); calc(); $('pre').focus() });
-$('ex').addEventListener('click', () => { ids.forEach(i => $(i).value = EX[i]); calc() });
-if (!ids.some(i => $(i).value)) ids.forEach(i => $(i).value = EX[i]);
+$('clr').addEventListener('click', () => { $('pre').value = ''; calc(); $('pre').focus() });
 calc();
-// ---- the four evening numbers, filled by GitHub every weekday evening (data.json beside this page)
-const dmy = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
-const lastSession = () => { const n = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 6e4); let d = new Date(n); if (n.getHours() * 60 + n.getMinutes() < 15 * 60 + 45) d.setDate(d.getDate() - 1); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
+
+// ---- PDC, VIX, ATR and Chg in Pts filled by GitHub every weekday evening (data.json beside this page)
+const lastSession = () => { const n = ist(); let d = new Date(n); if (n.getHours() * 60 + n.getMinutes() < 15 * 60 + 45) d.setDate(d.getDate() - 1); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); return iso(d) };
 fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
-  if (!D || !D.asof || !D.close || !D.atr) { $('auto').textContent = 'Waiting for the first automatic update — type the numbers for now.'; return }
+  if (!D || !D.asof || !D.close || !D.atr) { $('auto').textContent = 'manual entry'; return }
   let last = null; try { last = localStorage.getItem('niftyDayCalcAsof') } catch (_) { }
   $('pc').value = D.close; if (D.vix != null) $('vix').value = D.vix; $('atr').value = D.atr; $('chg').value = D.chg;
   if (last !== D.asof) { $('pre').value = ''; try { localStorage.setItem('niftyDayCalcAsof', D.asof) } catch (_) { } }
   if (Array.isArray(D.tab) && D.tab.length === 6) VOL = D.tab;
   const old = D.asof < lastSession();
-  $('auto').innerHTML = `Close, VIX, 10-day range and change filled from <b>${dmy(D.asof)}</b>${old ? ' — <span class="hi">not the latest session yet; it refreshes after the close</span>' : ''}. Type the pre-open price at 09:08.`;
-  $('hist').textContent = `History: ${(D.days || 0).toLocaleString('en-IN')} Nifty days from ${dmy(D.from)} to ${dmy(D.asof)}, rebuilt automatically. Expected range = the middle day for that score, at yesterday's close.`;
+  $('auto').innerHTML = old ? `<span style="color:var(--big)">data from ${dmy(D.asof)} · updates after the close</span>` : `<span style="color:var(--ok)">auto-filled · ${dmy(D.asof)}</span>`;
+  $('hist').textContent = `${(D.days || 0).toLocaleString('en-IN')} Nifty days from ${dmy(D.from)} to ${dmy(D.asof)}, rebuilt automatically every evening. Expected = the middle day for that score, at PDC.`;
   calc();
-}).catch(() => { $('auto').textContent = 'Offline — showing the last numbers you had.' });
+}).catch(() => { $('auto').textContent = 'offline · last numbers' });
 }
 </script>
 <script>
