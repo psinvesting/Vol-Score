@@ -1,1 +1,30 @@
-
+# Vol Score data (Satish, 4-Dec-2026): fills data.json for the iPhone app on GitHub's servers — no PC needed.
+# Runs Monday-Friday at 16:30, 18:30 and 21:30 IST, and again at 07:30 and 08:45 IST (Tuesday-Saturday morning),
+# so a late or failed run is caught by the next one.  "Run workflow" on the Actions tab runs it at once.
+name: Vol Score data
+on:
+  schedule:
+    - cron: "0 11 * * 1-5"    # 16:30 IST
+    - cron: "0 13 * * 1-5"    # 18:30 IST
+    - cron: "0 16 * * 1-5"    # 21:30 IST
+    - cron: "0 2 * * 2-6"     # 07:30 IST next morning
+    - cron: "15 3 * * 2-6"    # 08:45 IST next morning
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance
+      - run: python update_vol.py
+      - name: Save data.json
+        run: |
+          git config user.name "vol-score-bot"
+          git config user.email "vol-score-bot@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || (git commit -m "Vol Score data $(date -u +%F)" && git push)
