@@ -59,6 +59,7 @@ h1,h2{font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
     <div class="sub"><span class="chance" id="vChance">–</span> <span class="mu" id="vScore"></span></div>
     <div class="meter" id="vMeterWrap"><i id="vMeter" style="width:0"></i></div>
     <div class="scale mu"><span>quiet</span><span>normal</span><span>big</span></div>
+    <div class="note mu" id="auto" style="margin-top:10px"></div>
   </div>
 <style>
 .f{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -74,7 +75,7 @@ button:focus-visible{outline:2px solid var(--pru)}
 </style>
   <div class="f"><label for="pc">Nifty, yesterday's close</label><input id="pc" inputmode="decimal" autocomplete="off"></div>
   <div class="f"><label for="vix">India VIX, yesterday's close<span class="mu">+1 at 15.6 · +2 at 18.9</span></label><input id="vix" inputmode="decimal" autocomplete="off"><div class="pts mu" id="pVix"></div></div>
-  <div class="f"><label for="atr">Average day range, last 10 days (pts)<span class="mu">ATR (10) on the daily chart · +1 at 1.05% · +2 at 1.26%</span></label><input id="atr" inputmode="decimal" autocomplete="off"><div class="pts mu" id="pAtr"></div></div>
+  <div class="f"><label for="atr">Average day range, last 10 days (pts)<span class="mu">high to low · +1 at 1.05% · +2 at 1.26%</span></label><input id="atr" inputmode="decimal" autocomplete="off"><div class="pts mu" id="pAtr"></div></div>
   <div class="f"><label for="pre">Pre-open price at 09:08<span class="mu">gap vs yesterday's close · +1 at 0.35% · +2 at 0.6%</span></label><input id="pre" inputmode="decimal" autocomplete="off"><div class="pts mu" id="pGap"></div></div>
   <div class="f"><label for="chg">Yesterday's change (pts, + or −)<span class="mu">close to close · +1 at 1%</span></label><input id="chg" inputmode="decimal" autocomplete="off"><div class="pts mu" id="pChg"></div></div>
 <style>
@@ -89,7 +90,7 @@ tr.on td{background:var(--panel);font-weight:700}
     <thead><tr><th>Score</th><th class="r">Past days</th><th class="r">Big day<br>0.9%+</th><th class="r">Expected range</th></tr></thead>
     <tbody id="vTab"></tbody>
   </table>
-  <p class="note mu">History: Nifty days 17/11/2020 to 03/12/2026, copied from the desk on 04/12/2026. Expected range = the middle day for that score, at yesterday's close.</p>
+  <p class="note mu" id="hist">History: Nifty days 17/11/2020 to 03/12/2026. Expected range = the middle day for that score, at yesterday's close.</p>
   <div class="row2"><button id="clr" type="button">Clear today's numbers</button><button id="ex" type="button">Fill the 04/12 example</button></div>
   <p class="note mu">Example values are from 04/12/2026.</p>
 </section>
@@ -99,7 +100,7 @@ tr.on td{background:var(--panel);font-weight:700}
 
 <script>
 {
-const VOL = [ // score: past days, % big days (0.9%+), middle day's range %
+let VOL = [ // score: past days, % big days (0.9%+), middle day's range % (replaced by data.json)
   [0, 460, 26, 0.715], [1, 308, 46, 0.851], [2, 211, 56, 0.938], [3, 165, 53, 0.929], [4, 128, 75, 1.136], [5, 215, 84, 1.343]];
 const EX = { pc: '25613.65', vix: '15.36', atr: '368', pre: '25677.65', chg: '-56.35' };
 const ids = ['pc', 'vix', 'atr', 'pre', 'chg'];
@@ -141,6 +142,20 @@ $('clr').addEventListener('click', () => { ['pre', 'chg'].forEach(i => $(i).valu
 $('ex').addEventListener('click', () => { ids.forEach(i => $(i).value = EX[i]); calc() });
 if (!ids.some(i => $(i).value)) ids.forEach(i => $(i).value = EX[i]);
 calc();
+// ---- the four evening numbers, filled by GitHub every weekday evening (data.json beside this page)
+const dmy = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+const lastSession = () => { const n = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 6e4); let d = new Date(n); if (n.getHours() * 60 + n.getMinutes() < 15 * 60 + 45) d.setDate(d.getDate() - 1); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
+fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
+  if (!D || !D.asof || !D.close || !D.atr) { $('auto').textContent = 'Waiting for the first automatic update — type the numbers for now.'; return }
+  let last = null; try { last = localStorage.getItem('niftyDayCalcAsof') } catch (_) { }
+  $('pc').value = D.close; if (D.vix != null) $('vix').value = D.vix; $('atr').value = D.atr; $('chg').value = D.chg;
+  if (last !== D.asof) { $('pre').value = ''; try { localStorage.setItem('niftyDayCalcAsof', D.asof) } catch (_) { } }
+  if (Array.isArray(D.tab) && D.tab.length === 6) VOL = D.tab;
+  const old = D.asof < lastSession();
+  $('auto').innerHTML = `Close, VIX, 10-day range and change filled from <b>${dmy(D.asof)}</b>${old ? ' — <span class="hi">not the latest session yet; it refreshes after the close</span>' : ''}. Type the pre-open price at 09:08.`;
+  $('hist').textContent = `History: ${(D.days || 0).toLocaleString('en-IN')} Nifty days from ${dmy(D.from)} to ${dmy(D.asof)}, rebuilt automatically. Expected range = the middle day for that score, at yesterday's close.`;
+  calc();
+}).catch(() => { $('auto').textContent = 'Offline — showing the last numbers you had.' });
 }
 </script>
 <script>
