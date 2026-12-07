@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Vol Score">
+<meta name="apple-mobile-web-app-title" content="Nifty Levels">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Vol Score · OR30</title>
+<title>Nifty Levels</title>
 <style>
 /* VOICE: a native-feeling iPhone utility — quiet, exact, one answer at a time.
    IDEA: an instrument readout: the expected range is the dial, the inputs are the gauges feeding it.
@@ -62,7 +62,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .bar h1{font-size:28px}
 .seg{background:light-dark(#e3e5ea,#15171c);border:1px solid light-dark(transparent,#23262d);border-radius:12px;padding:3px}
 .seg button{color:var(--mute);font-size:14.5px}
-.seg button[aria-selected=true]{background:light-dark(#fff,#2a2e38);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg button[aria-selected=true]{background:var(--accent);color:light-dark(#fff,#0b0c0f);font-weight:700;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent)}
+.seg button[aria-selected=false]:active{background:light-dark(#d6d9df,#20232b)}
+.seg button[aria-selected=true]::before{content:"● ";font-size:9px;vertical-align:2px}
 .hero{border:1px solid transparent}
 .hero .lab{font-size:13px;opacity:1;color:rgba(255,255,255,.78);font-weight:500}
 .dir{display:flex;align-items:baseline;gap:10px;margin-top:6px;font-size:40px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
@@ -104,7 +106,7 @@ tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 
 </style>
 <main class="app">
-  <header class="bar"><h1 id="ttl">Vol Score</h1><span class="d num" id="today"></span></header>
+  <header class="bar"><h1 id="ttl">Nifty Levels</h1><span class="d num" id="today"></span></header>
   <nav class="seg" role="tablist"><button type="button" id="tVol" role="tab" aria-selected="true">Vol · 09:10</button><button type="button" id="tOr" role="tab" aria-selected="false">OR30 · 09:45</button></nav>
   <div id="pgVol">
 
@@ -287,7 +289,7 @@ if (!$('opc').value && $('pc').value) $('opc').value = $('pc').value;
 
 // Vol | OR30 switch (remembered); after 09:45 on a weekday it opens on OR30
 const show = w => { const or = w === 'or'; $('pgVol').hidden = or; $('pgOr').hidden = !or; $('tVol').setAttribute('aria-selected', !or); $('tOr').setAttribute('aria-selected', or);
-  $('ttl').textContent = or ? 'OR30' : 'Vol Score'; try { localStorage.setItem('tabPick', JSON.stringify({ w, d: iso(ist()) })) } catch (_) { } };
+  try { localStorage.setItem('tabPick', JSON.stringify({ w, d: iso(ist()) })) } catch (_) { } };
 $('tVol').onclick = () => show('vol'); $('tOr').onclick = () => show('or');
 { let pick = null; try { pick = JSON.parse(localStorage.getItem('tabPick') || 'null') } catch (_) { }
   const n = ist(), late = n.getDay() > 0 && n.getDay() < 6 && n.getHours() * 60 + n.getMinutes() >= 585;

@@ -1,7 +1,7 @@
 {
-  "name": "Vol Score",
-  "short_name": "Vol Score",
-  "description": "Will today be a big Nifty day? Expected day range at 09:08.",
+  "name": "Nifty Levels",
+  "short_name": "Nifty Levels",
+  "description": "Nifty day range at 09:10 (Vol) and direction at 09:45 (OR30).",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
