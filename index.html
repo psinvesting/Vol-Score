@@ -261,7 +261,7 @@ fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
   if (Array.isArray(D.tab) && D.tab.length === 6) VOL = D.tab;
   const old = D.asof < lastSession();
   $('auto').innerHTML = old ? `<span style="color:var(--big)">data from ${dmy(D.asof)} · updates after the close</span>` : `<span style="color:var(--ok)">auto-filled · ${dmy(D.asof)}</span>`;
-  $('hist').textContent = `${(D.days || 0).toLocaleString('en-IN')} Nifty days from ${dmy(D.from)} to ${dmy(D.asof)}, rebuilt automatically every evening. Expected = the middle day for that score, at PDC.`;
+  $('hist').textContent = `${(D.days || 0).toLocaleString('en-IN')} Nifty days from ${dmy(D.from)} to ${dmy(D.asof)}, the last 5 years, rebuilt automatically every evening. Expected = the middle day for that score, at PDC.`;
   calc();
 }).catch(() => { $('auto').textContent = 'offline · last numbers' });
 }
@@ -349,7 +349,7 @@ calc();
 fetch('or30.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
   if (!D) { $('oAuto').textContent = 'manual entry'; return }
   if (Array.isArray(D.size) && D.size.length === 3 && D.days) { SIZE = D.size; SIDE = D.side; CUTS = D.cuts || CUTS; BIG = D.big || BIG;
-    $('oHist').textContent = `${D.days} Nifty days of 15-minute data from Yahoo, ${dmy(D.from)} to ${dmy(D.to)} — grows by one day every evening. Big day = ${BIG}%+ between the day's high and low.` }
+    $('oHist').textContent = `${D.days} Nifty days of 15-minute data from Yahoo, ${dmy(D.from)} to ${dmy(D.to)} — adds each new day every evening and keeps the last 5 years. Big day = ${BIG}%+ between the day's high and low.` }
   const T = D.today, today = iso(ist());
   if (T && T.date === today) {
     let last = null; try { last = localStorage.getItem('or30Filled') } catch (_) { }

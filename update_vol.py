@@ -4,7 +4,7 @@ Run by GitHub Actions (.github/workflows/vol-score.yml) a few times every weekda
 Downloads NIFTY 50 (^NSEI) and India VIX (^INDIAVIX) daily candles from Yahoo Finance and writes data.json:
   - the four numbers known after the close: Nifty close, VIX close, 10-day average range, the day's change;
   - the history table (score -> past days, % big days, middle day's range %), rebuilt every run
-    from every day since 17/11/2020, with exactly the Vol card's rules.
+    from the last 5 years of days (rolling), with exactly the Vol card's rules.
 If Yahoo does not answer, data.json is left as it was (the next run tries again).
 """
 import json
@@ -13,8 +13,9 @@ import time
 from datetime import datetime, timedelta, timezone
 
 IST = timezone(timedelta(hours=5, minutes=30))
-START = "2020-11-01"
-FROM = "2020-11-17"          # same first day as the desk
+# the last 5 years only, rolling (Satish, 7-Dec-2026): the table is built from the days since FROM
+FROM = (datetime.now(IST).date() - timedelta(days=5 * 365 + 1)).isoformat()
+START = (datetime.now(IST).date() - timedelta(days=5 * 365 + 45)).isoformat()   # + a few weeks for the 10-day average
 BIG = 0.9                    # big day = high to low 0.9%+ of the previous close
 
 

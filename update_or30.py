@@ -1,15 +1,22 @@
-"""OR30 data for the iPhone app (Satish, 7-Dec-2026) — the first 30 minutes (09:15-09:45), same rules as the desk.
+"""OR30 data — the first 30 minutes (09:15-09:45) — shared by the desk and the iPhone app (Satish, 7-Dec-2026).
 
-Run by GitHub Actions (.github/workflows/vol-score.yml) on weekdays, no PC needed.
-Downloads NIFTY 50 (^NSEI) 15-minute candles from Yahoo Finance (Yahoo keeps only the last 60 days of them) and:
-  - saves every finished day's numbers in or30_days.json, so the history keeps growing past Yahoo's 60 days;
-  - writes or30.json for the app: today's 09:15-09:45 high, low, open and 09:45 price (once 09:45 has passed),
-    yesterday's close, and the two history tables rebuilt every run:
-      size  - first-30-minute range (% of the open): under 0.36% / 0.36-0.54% / 0.54%+ -> past days, % big days
-              (day high - day low 0.9%+ of the previous close), middle day's range %, middle move beyond the 30 min;
-      side  - where the 09:45 price sits in the 09:15-09:45 range (bottom / middle / top third) -> past days,
-              % broke the 09:45 high first, % broke the 09:45 low first, % closed above the open,
-              middle move above the 09:45 high and below the 09:45 low (% of the previous close).
+ONE set of rules for both, so the desk's OR30 card and the app give the same numbers:
+  - day_row()  : a finished day's 15-minute candles -> the 9 numbers kept for it;
+  - tables()   : the kept days -> the "size" and "side" history tables;
+  - KEEP_DAYS  : the last 5 years only; older days are dropped every time the file is saved.
+
+The kept days live in or30_days.json, one short line per day (about 90 bytes), so 5 years is about 115 KB —
+far below GitHub's limits (warning at 50 MB, refused at 100 MB) and it never grows past 5 years.
+  desk   : web/server.py fills it from Zerodha (5 years once, then every finished day) -> D:\\...\\or30_days.json
+  GitHub : this file, run by Actions, adds every finished day from Yahoo (Yahoo keeps only 60 days of 15-minute
+           candles, so the 5 years come from the desk's file, uploaded once) and writes or30.json for the app:
+           today's 09:15-09:45 high, low, open and 09:45 price once 09:45 has passed, plus the two tables:
+      size - first-30-minute range (% of the open): under 0.36% / 0.36-0.54% / 0.54%+ -> days, % big days
+             (day high - day low 0.9%+ of the previous close), middle day range %, middle move beyond the 30 min %,
+             % of days that went 100+ pts past the 09:45 high or low;
+      side - where the 09:45 price sits in the 09:15-09:45 range (bottom / middle / top third) -> days,
+             % broke the 09:45 high first, % broke the 09:45 low first, % closed above the open,
+             middle move above the 09:45 high and below the 09:45 low (% of the previous close).
 If Yahoo does not answer, the files are left as they were (the next run tries again).
 """
 import json
@@ -19,8 +26,11 @@ from datetime import datetime, timedelta, timezone
 
 IST = timezone(timedelta(hours=5, minutes=30))
 BIG = 0.9                     # big day = day high - day low 0.9%+ of the previous close (same as Vol)
-CUTS = (0.36, 0.54)           # the desk's OR30 bands
+CUTS = (0.36, 0.54)           # the OR30 size bands
+KEEP_DAYS = 5 * 365 + 1       # keep the last 5 years only
 DAYS_FILE, OUT_FILE = "or30_days.json", "or30.json"
+# one kept day = [open, 09:45 high, 09:45 low, price at 09:45, day high, day low, close, side broken first, previous close]
+O, ORH, ORL, C45, DH, DL, C, FIRST, PC = range(9)
 
 
 def band(orp):
@@ -34,8 +44,7 @@ def pos(p, hi, lo):
 
 
 def day_row(B, pc):
-    """B = a finished day's 15-minute candles [(hh:mm, o, h, l, c)], pc = previous close -> the saved numbers."""
-    o0 = B[0][1]
+    """B = a finished day's 15-minute candles [(hh:mm, o, h, l, c)] from 09:15, pc = previous close -> the kept day."""
     orh, orl = max(B[0][2], B[1][2]), min(B[0][3], B[1][3])
     first = None                                  # which side of the 30-min range broke first after 09:45
     for b in B[2:]:
@@ -43,24 +52,56 @@ def day_row(B, pc):
         if u or w:
             first = "both" if u and w else "up" if u else "dn"
             break
-    return {"o": o0, "orh": orh, "orl": orl, "c45": B[1][4], "dh": max(b[2] for b in B), "dl": min(b[3] for b in B),
-            "c": B[-1][4], "first": first, "pc": pc}
+    r = lambda v: round(float(v), 2)
+    return [r(B[0][1]), r(orh), r(orl), r(B[1][4]), r(max(b[2] for b in B)), r(min(b[3] for b in B)), r(B[-1][4]), first, r(pc)]
+
+
+def complete(B):
+    return len(B) >= 24 and B[0][0] == "09:15" and B[1][0] == "09:30"
+
+
+def trim(DAYS, today):
+    """Drop the days older than 5 years (in place)."""
+    cut = (datetime.fromisoformat(str(today)[:10]).date() - timedelta(days=KEEP_DAYS)).isoformat()
+    for d in [d for d in DAYS if d < cut]:
+        del DAYS[d]
+    return DAYS
+
+
+def load(path):
+    try:
+        D = json.load(open(path, encoding="utf-8"))
+    except Exception:
+        return {}
+    out = {}
+    for d, r in D.items():                        # also reads the older {"o":..} form
+        out[d] = r if isinstance(r, list) else [r["o"], r["orh"], r["orl"], r["c45"], r["dh"], r["dl"], r["c"], r["first"], r["pc"]]
+    return out
+
+
+def save(DAYS, path):
+    """One line per day: small, and GitHub stores only the changed lines' worth each day."""
+    lines = [f'"{d}":{json.dumps(DAYS[d], separators=(",", ":"))}' for d in sorted(DAYS)]
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("{\n" + ",\n".join(lines) + "\n}\n")
 
 
 def tables(DAYS):
     rows = []
-    for d, r in sorted(DAYS.items()):
-        pc = r["pc"]
-        rows.append({"orp": 100 * (r["orh"] - r["orl"]) / r["o"], "rng": 100 * (r["dh"] - r["dl"]) / pc,
-                     "ext": 100 * (max(r["dh"] - r["orh"], 0) + max(r["orl"] - r["dl"], 0)) / pc,
-                     "up": 100 * max(r["dh"] - r["orh"], 0) / pc, "dn": 100 * max(r["orl"] - r["dl"], 0) / pc,
-                     "pos": pos(r["c45"], r["orh"], r["orl"]), "first": r["first"], "co": r["c"] > r["o"]})
+    for d in sorted(DAYS):
+        r = DAYS[d]
+        pc = r[PC]
+        rows.append({"orp": 100 * (r[ORH] - r[ORL]) / r[O], "rng": 100 * (r[DH] - r[DL]) / pc,
+                     "ext": 100 * (max(r[DH] - r[ORH], 0) + max(r[ORL] - r[DL], 0)) / pc,
+                     "up": 100 * max(r[DH] - r[ORH], 0) / pc, "dn": 100 * max(r[ORL] - r[DL], 0) / pc,
+                     "p100": max(r[DH] - r[ORH], r[ORL] - r[DL]) >= 100,
+                     "pos": pos(r[C45], r[ORH], r[ORL]), "first": r[FIRST], "co": r[C] > r[O]})
     med = lambda a, k: round(sorted(x[k] for x in a)[len(a) // 2], 3)
     size, side = [], []
     for b in range(3):
         a = [x for x in rows if band(x["orp"]) == b]
-        size.append([b, len(a), round(100 * sum(x["rng"] >= BIG for x in a) / len(a)), med(a, "rng"), med(a, "ext")]
-                    if a else [b, 0, None, None, None])
+        size.append([b, len(a), round(100 * sum(x["rng"] >= BIG for x in a) / len(a)), med(a, "rng"), med(a, "ext"),
+                     round(100 * sum(x["p100"] for x in a) / len(a))] if a else [b, 0, None, None, None, None])
     for q in range(3):
         a = [x for x in rows if x["pos"] == q]
         pc_ = lambda f: round(100 * sum(1 for x in a if f(x)) / len(a))
@@ -69,16 +110,24 @@ def tables(DAYS):
     return size, side, len(rows)
 
 
+def add_days(DAYS, C15, prevc, today, after_close):
+    """Add every finished, complete day of C15 {date: [(hh:mm, o, h, l, c)]} that has a previous close."""
+    n = 0
+    for d, B in C15.items():
+        if (d < today or (d == today and after_close)) and complete(B) and d in prevc:
+            DAYS[d] = day_row(B, prevc[d])
+            n += 1
+    return n
+
+
 def update(C15, DC, DAYS, now):
-    """C15 = {date: [(hh:mm, o, h, l, c)]} 15-minute candles, DC = {date: daily close}, DAYS = saved days
-    -> (DAYS with the finished days added, the app's or30.json)."""
+    """GitHub: C15 = {date: [(hh:mm, o, h, l, c)]}, DC = {date: daily close}, DAYS = kept days
+    -> (DAYS with the finished days added and the last 5 years kept, the app's or30.json)."""
     today, hm = now.date().isoformat(), now.strftime("%H:%M")
     dates = sorted(DC)
     prevc = {dates[i]: DC[dates[i - 1]] for i in range(1, len(dates))}
-    for d, B in C15.items():
-        done = d < today or hm >= "15:45"
-        if done and len(B) >= 24 and B[0][0] == "09:15" and B[1][0] == "09:30" and d in prevc:
-            DAYS[d] = day_row(B, prevc[d])
+    add_days(DAYS, C15, prevc, today, hm >= "15:45")
+    trim(DAYS, today)
     size, side, n = tables(DAYS)
     pc_today = DC[max(x for x in dates if x < today)] if any(x < today for x in dates) else None
     out = {"cuts": CUTS, "big": BIG, "size": size, "side": side, "days": n,
@@ -120,20 +169,16 @@ def fetch():
 
 if __name__ == "__main__":
     now = datetime.now(IST)
-    try:
-        DAYS = json.load(open(DAYS_FILE, encoding="utf-8"))
-    except Exception:
-        DAYS = {}
+    DAYS = load(DAYS_FILE)
     try:
         C15, DC = fetch()
-        today = now.date().isoformat()
         if now.strftime("%H:%M") < "15:45":
-            DC.pop(today, None)                      # today's daily close is not final yet
+            DC.pop(now.date().isoformat(), None)      # today's daily close is not final yet
         DAYS, out = update(C15, DC, DAYS, now)
     except Exception as e:
         print(f"OR30 not updated: {e}", file=sys.stderr)
         sys.exit(0)
-    json.dump(DAYS, open(DAYS_FILE, "w", encoding="utf-8"), indent=0, sort_keys=True)
+    save(DAYS, DAYS_FILE)
     out["made"] = now.strftime("%Y-%m-%d %H:%M")
-    json.dump(out, open(OUT_FILE, "w", encoding="utf-8"), indent=1)
+    json.dump(out, open(OUT_FILE, "w", encoding="utf-8"), separators=(",", ":"))
     print("or30.json:", out["days"], "days", out["from"], "->", out["to"], "today:", out["today"])
