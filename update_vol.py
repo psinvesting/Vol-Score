@@ -43,12 +43,17 @@ def build(N, V):
                 continue
             r10 = sum(rng[-11:-1]) / 10
             pm = abs(100 * (N[i - 1][4] / N[i - 2][4] - 1))
-            rows.append((min(pts(vix, r10, abs(100 * (o - pc) / pc), pm), 5), rng[-1]))
+            rows.append((min(pts(vix, r10, abs(100 * (o - pc) / pc), pm), 5), rng[-1], 100 * (h - o) / pc, 100 * (o - l) / pc, c > o))
     tab = []
     for k in range(6):
-        a = sorted(r for s, r in rows if s == k)
+        g = [r for r in rows if r[0] == k]
+        a = sorted(r[1] for r in g)
         if a:
-            tab.append([k, len(a), round(100 * sum(r >= BIG for r in a) / len(a)), round(a[len(a) // 2], 3)])
+            md = lambda j: round(sorted(r[j] for r in g)[len(g) // 2], 3)
+            # score, days, % big days, middle day range %, middle rise above the open %, middle fall below the open %,
+            # % closed above the open (the last three added 7-Dec-2026, same as the desk's Vol card)
+            tab.append([k, len(a), round(100 * sum(r >= BIG for r in a) / len(a)), round(a[len(a) // 2], 3),
+                        md(2), md(3), round(100 * sum(r[4] for r in g) / len(g))])
     last = N[-1]
     vix_last = V.get(last[0])
     if vix_last is None:                                   # VIX missing that day: the latest one before it

@@ -58,6 +58,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .row.lv .v small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
 .row.lv .k{font-size:16px;font-weight:600}.row.lv .k small{display:block;font-size:12.5px;font-weight:400;color:var(--mute)}
 .gup{color:var(--ok)}.gdn{color:var(--big)}.mu2{color:var(--mute);font-size:14px}
+.sumc{padding:14px 16px;display:flex;flex-direction:column;gap:9px;border-left:4px solid var(--sumc,var(--accent))}
+.sumc.up{--sumc:var(--ok)}.sumc.dn{--sumc:var(--big)}.sumc.calm{--sumc:var(--calm)}.sumc.norm{--sumc:var(--norm)}.sumc.big{--sumc:var(--big)}
+.sumc .t{font-size:18px;font-weight:700;line-height:1.3}
+.sumc p{margin:0;font-size:15px;line-height:1.5}
+.sumc p.s{font-size:13px;color:var(--mute)}
+.sumc b.u{color:var(--ok)}.sumc b.d{color:var(--big)}
 /* 7-Dec-2026: cleaner, easier to read — mainly dark mode */
 .bar h1{font-size:28px}
 .seg{background:light-dark(#e3e5ea,#15171c);border:1px solid light-dark(transparent,#23262d);border-radius:12px;padding:3px}
@@ -117,6 +123,7 @@ tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
     <div class="band" id="band"><i id="vMark" style="left:0;display:none"></i></div>
     <div class="bandlab"><span>Quiet</span><span>Normal</span><span>Big</span></div>
   </section>
+  <section class="group" id="vSumG" hidden><div class="card sumc" id="vSum"></div></section>
 <style>
 .group{margin-top:22px}
 .ghead{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 8px;font-size:13px;color:var(--mute)}
@@ -171,8 +178,8 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
     <div class="lab" id="oLab">Direction · first 30 minutes, decided at 09:45</div>
     <div class="dir" id="oBig">–</div>
     <div class="tiles" id="oTiles"><div class="tile wide"><span>Enter the 09:45 numbers below</span></div></div>
-    <p class="say" id="oSay"></p>
   </section>
+  <section class="group" id="oSumG" hidden><div class="card sumc" id="oSum"></div></section>
   <section class="group">
     <div class="ghead"><b>Levels</b><span id="oRange"></span></div>
     <div class="card" id="oLv"><div class="row lv"><span class="mu2">Enter the numbers below to see the levels</span></div></div>
@@ -200,15 +207,17 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
     <div class="card"><table aria-label="OR30 size history">
       <thead><tr><th>Range</th><th>Days</th><th>Big day</th><th>Day range</th></tr></thead>
       <tbody id="oSize"></tbody></table></div>
-    <p class="foot" id="oHist">Nifty 15-minute days 10/07/2026 to 04/12/2026 (starting numbers from the desk) — replaced by Yahoo data after GitHub's first run. Big day = 0.9%+ between the day's high and low.</p>
+    <p class="foot" id="oHist">1,234 Nifty days of 15-minute data, 07/12/2021 to 07/12/2026 (the desk's last 5 years) — kept up to date by GitHub every evening. Big day = 0.9%+ between the day's high and low.</p>
   </section>
   </div>
 </main>
 
 <script>
 {
-let VOL = [ // score: past days, % big days (0.9%+), middle day's range % (replaced by data.json)
-  [0, 460, 26, 0.715], [1, 308, 46, 0.851], [2, 211, 56, 0.938], [3, 165, 53, 0.929], [4, 128, 75, 1.136], [5, 215, 84, 1.343]];
+let VOL = [ // score, past days, % big days (0.9%+), middle day range %, rise above the open %, fall below the open %, % closed above the open
+  // the desk's last 5 years on 07/12/2026 — replaced by data.json
+  [0, 416, 26, 0.707, 0.245, 0.351, 44], [1, 273, 45, 0.84, 0.304, 0.404, 45], [2, 174, 56, 0.943, 0.364, 0.441, 52],
+  [3, 140, 51, 0.918, 0.416, 0.409, 53], [4, 92, 76, 1.151, 0.426, 0.559, 52], [5, 145, 84, 1.325, 0.637, 0.668, 53]];
 const ids = ['pc', 'vix', 'atr', 'pre', 'chg'];
 const $ = id => document.getElementById(id);
 const num = id => { const v = parseFloat(String($(id).value).replace(/[, ]/g, '').replace('−', '-')); return isFinite(v) ? v : null };
@@ -243,7 +252,19 @@ function calc() {
     $('vChance').textContent = `${row[2]}% chance of a big day`; $('vChance').className = 'chip ' + kind(row[2]);
     $('vScore').hidden = false; $('vScore').textContent = all ? `Score ${sc} / 7` : `Score ${sc} · add Pre-Open`;
     const m = $('vMark'); m.style.display = ''; m.style.left = Math.max(2, Math.min(98, (row[3] - 0.6) / (1.45 - 0.6) * 100)) + '%';
-  } else { $('vBig').textContent = '–'; $('vChance').textContent = 'Enter the numbers below'; $('vChance').className = 'chip'; $('vScore').hidden = true; $('vMark').style.display = 'none' }
+    // plain-English summary, same wording as the desk's Vol card (7-Dec-2026)
+    const lab = row[2] >= 70 ? ['BIG', 'big'] : row[2] >= 45 ? ['NORMAL', 'norm'] : ['QUIET', 'calm'];
+    const rp = fmt(row[3] / 100 * pc), co = row[6];
+    let h = `<div class="t">Today looks ${lab[0]}${all ? '' : ' <span class="mu2">(so far — add Pre-Open)</span>'}</div>` +
+      `<p>Expect about <b>${rp} pts</b> between today's high and low (${row[3].toFixed(2)}%) — this is the size of the day, not its direction.</p>`;
+    if (row[4] != null) {
+      const up = row[4] / 100 * pc, dn = row[5] / 100 * pc, base = pre != null ? pre : null;
+      h += `<p>From the ${base != null ? 'pre-open (' + fmt(base) + ')' : 'open'}: typically up <b class="u">+${fmt(up)}</b>${base != null ? ' to ' + fmt(base + up) : ''} and down <b class="d">−${fmt(dn)}</b>${base != null ? ' to ' + fmt(base - dn) : ''} at some point in the day.</p>` +
+        `<p><b>Direction: not known at 09:10.</b> ${co}% of past days like this closed above the open — ${Math.abs(co - 50) < 8 ? 'a coin toss' : co > 50 ? 'a slight lean up' : 'a slight lean down'}. The direction call comes at 09:45 on the OR30 tab.</p>`;
+    }
+    h += `<p class="s">${row[2]}% of past days like today moved 0.9% or more (about ${fmt(0.009 * pc)} pts). Score ${sc} of 7${all ? '' : ' so far'}.</p>`;
+    $('vSum').innerHTML = h; $('vSum').className = 'card sumc ' + lab[1]; $('vSumG').hidden = false;
+  } else { $('vBig').textContent = '–'; $('vChance').textContent = 'Enter the numbers below'; $('vChance').className = 'chip'; $('vScore').hidden = true; $('vMark').style.display = 'none'; $('vSumG').hidden = true }
   $('vTab').innerHTML = VOL.map(r => `<tr class="${pc && known.length && r === row ? 'on' : ''}"><td>${r[0] === 5 ? '5+' : r[0]}</td><td>${r[1]}</td><td>${r[2]}%</td><td>${pc ? fmt(r[3] / 100 * pc) + ' · ' : ''}${r[3].toFixed(2)}%</td></tr>`).join('');
   save();
 }
@@ -272,10 +293,10 @@ fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
 {
 const $ = id => document.getElementById(id);
 const ids = ['opc', 'oo', 'oh', 'ol', 'op'];
-// starting numbers (the desk's 101 days, 10/07-04/12/2026) until or30.json arrives
-let SIZE = [[0, 34, 24, 0.635, 0.342], [1, 33, 33, 0.732, 0.253], [2, 34, 85, 1.314, 0.614]];   // band, days, % big, day range %, beyond the 30 min %
-let SIDE = [[0, 36, 6, 89, 22, 0, 0.231], [1, 23, 57, 39, 57, 0.165, 0.031], [2, 42, 83, 17, 71, 0.253, 0]];   // pos, days, % high first, % low first, % up close, move above high %, below low %
-let CUTS = [0.36, 0.54], BIG = 0.9;
+// starting numbers (the desk's last 5 years: 1,234 days, 07/12/2021-07/12/2026) until or30.json arrives
+let SIZE = [[0, 470, 23, 0.641, 0.358, 30], [1, 429, 47, 0.881, 0.431, 42], [2, 335, 83, 1.239, 0.514, 45]];   // band, days, % big, day range %, beyond the 30 min %
+let SIDE = [[0, 457, 12, 86, 32, 0, 0.28], [1, 313, 51, 45, 45, 0.13, 0.12], [2, 464, 82, 17, 69, 0.248, 0]];   // pos, days, % high first, % low first, % up close, move above high %, below low %
+let CUTS = [0.36, 0.54], BIG = 0.9, ODAYS = 1234;
 const num = id => { const v = parseFloat(String($(id).value).replace(/[, ]/g, '').replace('−', '-')); return isFinite(v) ? v : null };
 const fmt = v => Math.round(v).toLocaleString('en-IN');
 const dmy = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '–';
@@ -304,7 +325,7 @@ function calc() {
   const okIn = pc && o && hi && lo && p != null && hi >= lo && p <= hi + 0.01 && p >= lo - 0.01;
   $('hOp').textContent = 'Nifty at 09:45 (close of the 09:30 candle)';
   if (!okIn) {
-    hero.className = 'hero'; $('oBig').textContent = '–'; $('oSay').textContent = '';
+    hero.className = 'hero'; $('oBig').textContent = '–'; $('oSumG').hidden = true;
     $('oTiles').innerHTML = `<div class="tile wide"><span>${hi != null && lo != null && hi < lo ? 'High is below Low — check the numbers' : p != null && hi && lo && (p > hi || p < lo) ? 'The 09:45 price must be between Low and High' : 'Enter the 09:45 numbers below'}</span></div>`;
     $('oRange').textContent = '';
     $('oLv').innerHTML = '<div class="row lv"><span class="mu2">Enter the numbers below to see the levels</span></div>'; return;
@@ -312,6 +333,7 @@ function calc() {
   const f = hi > lo ? (p - lo) / (hi - lo) : .5, q = f >= 2 / 3 ? 2 : f <= 1 / 3 ? 0 : 1, S = SIDE[q];
   const orp = 100 * (hi - lo) / o, b = orp < CUTS[0] ? 0 : orp < CUTS[1] ? 1 : 2, Z = SIZE[b];
   const up = S[5] / 100 * pc, dn = S[6] / 100 * pc;
+  let sumO;
   const tile = (v, l) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`;
   $('hOp').textContent = `${POS[q].toLowerCase()} of the range (${Math.round(f * 100)}% of the way up)`;
   document.querySelectorAll('#oSide tr').forEach(t => t.className = +t.dataset.q === q ? 'on' : '');
@@ -320,16 +342,30 @@ function calc() {
   if (q === 2) {
     hero.className = 'hero up'; $('oBig').innerHTML = '<span class="arw">▲</span>UP<small>leaning up</small>';
     $('oTiles').innerHTML = tile(S[4] + '%', 'closed above the open') + tile(S[2] + '%', `broke ${fmt(hi)} first`) + tile(fmt(Z[3] / 100 * pc), `pts day range · ${Z[2]}% big`);
-    $('oSay').textContent = `Nifty at 09:45 (${fmt(p)}) is in the top third of its first-30-minute range. Upside about +${fmt(up)} pts above ${fmt(hi)} → ${fmt(hi + up)}. The call fails if it breaks below ${fmt(lo)} first (${S[3]}% of such days).`;
+    sumO = ['up', `▲ Leaning UP — Nifty at 09:45 (${fmt(p)}) is in the top third of its first-30-minute range`,
+      `On ${S[1]} past days like this, Nifty broke above <b>${fmt(hi)}</b> first <b>${S[2]}%</b> of the time and closed above the open (${fmt(o)}) <b>${S[4]}%</b> of the time.`,
+      up >= 1 ? `Upside: about <b class="u">+${fmt(up)} pts</b> above ${fmt(hi)} → <b>${fmt(hi + up)}</b>. The call fails if Nifty breaks below <b>${fmt(lo)}</b> first (${S[3]}% of such days).`
+        : `The call fails if Nifty breaks below <b>${fmt(lo)}</b> first (${S[3]}% of such days).`];
   } else if (q === 0) {
     hero.className = 'hero dn'; $('oBig').innerHTML = '<span class="arw">▼</span>DOWN<small>leaning down</small>';
     $('oTiles').innerHTML = tile((100 - S[4]) + '%', 'closed below the open') + tile(S[3] + '%', `broke ${fmt(lo)} first`) + tile(fmt(Z[3] / 100 * pc), `pts day range · ${Z[2]}% big`);
-    $('oSay').textContent = `Nifty at 09:45 (${fmt(p)}) is in the bottom third of its first-30-minute range. Downside about −${fmt(dn)} pts below ${fmt(lo)} → ${fmt(lo - dn)}. The call fails if it breaks above ${fmt(hi)} first (${S[2]}% of such days).`;
+    sumO = ['dn', `▼ Leaning DOWN — Nifty at 09:45 (${fmt(p)}) is in the bottom third of its first-30-minute range`,
+      `On ${S[1]} past days like this, Nifty broke below <b>${fmt(lo)}</b> first <b>${S[3]}%</b> of the time and closed below the open (${fmt(o)}) <b>${100 - S[4]}%</b> of the time.`,
+      dn >= 1 ? `Downside: about <b class="d">−${fmt(dn)} pts</b> below ${fmt(lo)} → <b>${fmt(lo - dn)}</b>. The call fails if Nifty breaks above <b>${fmt(hi)}</b> first (${S[2]}% of such days).`
+        : `The call fails if Nifty breaks above <b>${fmt(hi)}</b> first (${S[2]}% of such days).`];
   } else {
     hero.className = 'hero'; $('oBig').innerHTML = '<span class="arw">◆</span>WAIT<small>no clear side</small>';
     $('oTiles').innerHTML = tile(S[2] + '%', `broke ${fmt(hi)} first`) + tile(S[3] + '%', `broke ${fmt(lo)} first`) + tile(fmt(Z[3] / 100 * pc), `pts day range · ${Z[2]}% big`);
-    $('oSay').textContent = `Nifty at 09:45 (${fmt(p)}) is in the middle of its first-30-minute range — too close to call. Watch for a break above ${fmt(hi)} or below ${fmt(lo)}.`;
+    sumO = ['', `◆ No clear side yet — Nifty at 09:45 (${fmt(p)}) is in the middle of its first-30-minute range`,
+      `On ${S[1]} past days like this: broke the high first ${S[2]}%, the low first ${S[3]}%, closed above the open ${S[4]}% — too close to call.`,
+      `Watch for a break above <b>${fmt(hi)}</b> or below <b>${fmt(lo)}</b>.`];
   }
+  const kindO = Z[2] >= 70 ? 'BIG' : Z[2] >= 45 ? 'NORMAL' : 'QUIET';
+  $('oSum').className = 'card sumc ' + sumO[0];
+  $('oSum').innerHTML = `<div class="t">${sumO[1]}</div><p>${sumO[2]}</p><p>${sumO[3]}</p>` +
+    `<p>Size of the day: about <b>${fmt(Z[3] / 100 * pc)} pts</b> between the day's high and low (a <b>${kindO}</b> day; first 30 minutes ${fmt(lo)}–${fmt(hi)}, ${fmt(hi - lo)} pts).</p>` +
+    `<p class="s">Based on ${ODAYS.toLocaleString('en-IN')} past days of 15-minute data. ${Z[2]}% of days with a first 30 minutes like this had a range of 0.9% or more.</p>`;
+  $('oSumG').hidden = false;
   const row = (k, sub, v, vs, cls, t) => `<div class="row lv ${t || ''}"><div class="k">${k}<small>${sub}</small></div><div class="v ${cls || ''}">${v}<small>${vs}</small></div></div>`;
   $('oLv').innerHTML =
     (up >= 1 ? row('Upside target', `typical move above the 09:45 high ${fmt(hi)}`, fmt(hi + up), `+${fmt(up)} pts`, 'gup', 't-up')
@@ -348,7 +384,7 @@ calc();
 // ---- or30.json beside this page (GitHub, from Yahoo): history tables always; today's numbers once 09:45 has passed
 fetch('or30.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
   if (!D) { $('oAuto').textContent = 'manual entry'; return }
-  if (Array.isArray(D.size) && D.size.length === 3 && D.days) { SIZE = D.size; SIDE = D.side; CUTS = D.cuts || CUTS; BIG = D.big || BIG;
+  if (Array.isArray(D.size) && D.size.length === 3 && D.days) { SIZE = D.size; SIDE = D.side; CUTS = D.cuts || CUTS; BIG = D.big || BIG; ODAYS = D.days;
     $('oHist').textContent = `${D.days} Nifty days of 15-minute data from Yahoo, ${dmy(D.from)} to ${dmy(D.to)} — adds each new day every evening and keeps the last 5 years. Big day = ${BIG}%+ between the day's high and low.` }
   const T = D.today, today = iso(ist());
   if (T && T.date === today) {
