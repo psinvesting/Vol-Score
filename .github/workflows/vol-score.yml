@@ -4,6 +4,7 @@
 #   OR30 : Monday-Friday 09:50, 10:05 and 10:30 IST for today's 09:15-09:45 numbers (GitHub can start a few minutes late),
 #          and every evening run adds the finished day to the OR30 history (or30_days.json).
 # "Run workflow" on the Actions tab runs it at once.
+# The Actions list keeps only the runs of the last 2 trading days (older ones are deleted by the last step, 7-Dec-2026).
 name: Vol Score data
 on:
   schedule:
@@ -18,6 +19,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write      # to delete old run history (last step)
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -35,3 +37,27 @@ jobs:
           git config user.email "vol-score-bot@users.noreply.github.com"
           git add data.json or30.json or30_days.json 2>/dev/null || git add -A -- '*.json'
           git diff --cached --quiet || (git commit -m "Vol Score + OR30 data $(date -u +'%F %H:%M')" && git push)
+      - name: Keep only the last 2 trading days of run history
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          THIS_RUN: ${{ github.run_id }}
+        run: |
+          gh api --paginate "repos/$REPO/actions/runs?per_page=100" --jq '.workflow_runs[] | "\(.id) \(.created_at)"' > runs.txt || exit 0
+          python3 - <<'PY' > old.txt
+          import os
+          from datetime import datetime, timedelta
+          runs = []
+          for line in open("runs.txt"):
+              rid, ts = line.split()
+              d = (datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ") + timedelta(hours=5, minutes=30)).date()   # IST date
+              runs.append((rid, d))
+          days = sorted({d for _, d in runs if d.weekday() < 5}, reverse=True)[:2]    # the last 2 trading days with runs
+          for rid, d in runs:
+              if d not in days and rid != os.environ["THIS_RUN"]:
+                  print(rid)
+          PY
+          for id in $(cat old.txt); do gh api -X DELETE "repos/$REPO/actions/runs/$id" >/dev/null 2>&1 || true; done
+          echo "Deleted $(wc -l < old.txt) old runs"
+          rm -f runs.txt old.txt
