@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Vol Score</title>
+<title>Vol Score · OR30</title>
 <style>
 /* VOICE: a native-feeling iPhone utility — quiet, exact, one answer at a time.
    IDEA: an instrument readout: the expected range is the dial, the inputs are the gauges feeding it.
@@ -47,12 +47,24 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .band{position:relative;margin:18px 0 6px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--calm) 0 33%,var(--norm) 33% 66%,var(--big) 66% 100%);opacity:.9}
 .band i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.35);transition:left .35s ease}
 .bandlab{display:flex;justify-content:space-between;font-size:12px;opacity:.75}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:light-dark(#e3e5ea,#1c1c1e);border-radius:10px;padding:2px;margin:0 0 14px}
+.seg button{min-height:34px;border-radius:8px;color:var(--ink);font-size:14px;font-weight:600}
+.seg button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.hero.up{background:linear-gradient(160deg,#127a45,#0b4d2c)}.hero.dn{background:linear-gradient(160deg,#a3262b,#6b1418)}
+.hero .say{margin:12px 0 0;font-size:14px;line-height:1.45;opacity:.92}
+.row.lv{grid-template-columns:minmax(0,1fr) auto;min-height:48px}
+.row.lv .v{font:700 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.row.lv .v small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.row.lv .k{font-size:16px;font-weight:600}.row.lv .k small{display:block;font-size:12.5px;font-weight:400;color:var(--mute)}
+.gup{color:var(--ok)}.gdn{color:var(--big)}.mu2{color:var(--mute);font-size:14px}
 </style>
 <main class="app">
-  <header class="bar"><h1>Vol Score</h1><span class="d num" id="today"></span></header>
+  <header class="bar"><h1 id="ttl">Vol Score</h1><span class="d num" id="today"></span></header>
+  <nav class="seg" role="tablist"><button type="button" id="tVol" role="tab" aria-selected="true">Vol · 09:10</button><button type="button" id="tOr" role="tab" aria-selected="false">OR30 · 09:45</button></nav>
+  <div id="pgVol">
 
   <section class="hero" aria-live="polite">
-    <div class="lab">Expected day range · high to low</div>
+    <div class="lab">Expected day range · between the day's high and low, either way</div>
     <div class="val num" id="vBig">–</div>
     <div class="chips"><span class="chip" id="vChance">Enter the numbers below</span><span class="chip" id="vScore" hidden></span></div>
     <div class="band" id="band"><i id="vMark" style="left:0;display:none"></i></div>
@@ -97,7 +109,7 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
 .foot{font-size:12.5px;color:var(--mute);padding:10px 4px 0;line-height:1.45}
 </style>
   <section class="group">
-    <div class="ghead"><b>History</b><span>big day = 0.9%+ high to low</span></div>
+    <div class="ghead"><b>History</b><span>big day = 0.9%+ day range</span></div>
     <div class="card">
       <table aria-label="Vol score history">
         <thead><tr><th>Score</th><th>Days</th><th>Big day</th><th>Expected</th></tr></thead>
@@ -106,6 +118,44 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
     </div>
     <p class="foot" id="hist">Nifty days 17/11/2020 to 03/12/2026. Expected = the middle day for that score, at PDC.</p>
   </section>
+  </div>
+  <div id="pgOr" hidden>
+  <section class="hero" aria-live="polite">
+    <div class="lab" id="oLab">Direction from the first 30 minutes (09:15–09:45)</div>
+    <div class="val" id="oBig">–</div>
+    <div class="chips"><span class="chip" id="oC1">Enter the 09:45 numbers below</span><span class="chip" id="oC2" hidden></span><span class="chip" id="oC3" hidden></span></div>
+    <p class="say" id="oSay"></p>
+  </section>
+  <section class="group">
+    <div class="ghead"><b>Levels</b><span id="oRange"></span></div>
+    <div class="card" id="oLv"><div class="row lv"><span class="mu2">Enter the numbers below to see the levels</span></div></div>
+  </section>
+  <section class="group">
+    <div class="ghead"><b>Inputs</b><span id="oAuto"></span></div>
+    <div class="card">
+      <div class="row"><label for="opc">PDC</label><input id="opc" class="num" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint">Nifty, yesterday's close</div></div>
+      <div class="row"><label for="oo">Open</label><input id="oo" class="num" inputmode="decimal" autocomplete="off" placeholder="09:15"><div class="hint">Nifty's open at 09:15</div></div>
+      <div class="row"><label for="oh">High</label><input id="oh" class="num" inputmode="decimal" autocomplete="off" placeholder="09:15–09:45"><div class="hint">Highest price 09:15–09:45</div></div>
+      <div class="row"><label for="ol">Low</label><input id="ol" class="num" inputmode="decimal" autocomplete="off" placeholder="09:15–09:45"><div class="hint">Lowest price 09:15–09:45</div></div>
+      <div class="row"><label for="op">At 09:45</label><input id="op" class="num" inputmode="decimal" autocomplete="off" placeholder="09:45"><div class="hint" id="hOp">Nifty at 09:45 (close of the 09:30 candle)</div></div>
+    </div>
+    <div class="btns"><button id="oclr" type="button">Clear today</button></div>
+  </section>
+  <section class="group">
+    <div class="ghead"><b>History · direction</b><span>where 09:45 sits in the range</span></div>
+    <div class="card"><table aria-label="OR30 direction history">
+      <thead><tr><th>At 09:45</th><th>Days</th><th>High first</th><th>Low first</th><th>Up close</th></tr></thead>
+      <tbody id="oSide"></tbody></table></div>
+    <p class="foot">High first / Low first = which side of the 09:15–09:45 range broke first after 09:45. Up close = closed above the open.</p>
+  </section>
+  <section class="group">
+    <div class="ghead"><b>History · size</b><span>first 30 min, % of the open</span></div>
+    <div class="card"><table aria-label="OR30 size history">
+      <thead><tr><th>Range</th><th>Days</th><th>Big day</th><th>Day range</th></tr></thead>
+      <tbody id="oSize"></tbody></table></div>
+    <p class="foot" id="oHist">Nifty 15-minute days 10/07/2026 to 04/12/2026 (starting numbers from the desk) — replaced by Yahoo data after GitHub's first run. Big day = 0.9%+ between the day's high and low.</p>
+  </section>
+  </div>
 </main>
 
 <script>
@@ -167,6 +217,108 @@ fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
   $('hist').textContent = `${(D.days || 0).toLocaleString('en-IN')} Nifty days from ${dmy(D.from)} to ${dmy(D.asof)}, rebuilt automatically every evening. Expected = the middle day for that score, at PDC.`;
   calc();
 }).catch(() => { $('auto').textContent = 'offline · last numbers' });
+}
+</script>
+<script>
+// ---- OR30 (Satish, 7-Dec-2026): the first 30 minutes 09:15-09:45 -> direction, levels and size of the day.
+// Same rules as the desk's OR30 card.  Inputs filled from or30.json (GitHub, from Yahoo 15-minute candles) or typed in.
+{
+const $ = id => document.getElementById(id);
+const ids = ['opc', 'oo', 'oh', 'ol', 'op'];
+// starting numbers (the desk's 101 days, 10/07-04/12/2026) until or30.json arrives
+let SIZE = [[0, 34, 24, 0.635, 0.342], [1, 33, 33, 0.732, 0.253], [2, 34, 85, 1.314, 0.614]];   // band, days, % big, day range %, beyond the 30 min %
+let SIDE = [[0, 36, 6, 89, 22, 0, 0.231], [1, 23, 57, 39, 57, 0.165, 0.031], [2, 42, 83, 17, 71, 0.253, 0]];   // pos, days, % high first, % low first, % up close, move above high %, below low %
+let CUTS = [0.36, 0.54], BIG = 0.9;
+const num = id => { const v = parseFloat(String($(id).value).replace(/[, ]/g, '').replace('−', '-')); return isFinite(v) ? v : null };
+const fmt = v => Math.round(v).toLocaleString('en-IN');
+const dmy = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '–';
+const ist = () => new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 6e4);
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const POS = ['Bottom third', 'Middle third', 'Top third'];
+const BAND = () => [`under ${CUTS[0]}%`, `${CUTS[0]}–${CUTS[1]}%`, `${CUTS[1]}%+`];
+try { const s = JSON.parse(localStorage.getItem('or30Calc') || '{}'); ids.forEach(i => { if (s[i] != null) $(i).value = s[i] }) } catch (_) { }
+const save = () => { try { const s = {}; ids.forEach(i => s[i] = $(i).value); localStorage.setItem('or30Calc', JSON.stringify(s)) } catch (_) { } };
+if (!$('opc').value && $('pc').value) $('opc').value = $('pc').value;
+
+// Vol | OR30 switch (remembered); after 09:45 on a weekday it opens on OR30
+const show = w => { const or = w === 'or'; $('pgVol').hidden = or; $('pgOr').hidden = !or; $('tVol').setAttribute('aria-selected', !or); $('tOr').setAttribute('aria-selected', or);
+  $('ttl').textContent = or ? 'OR30' : 'Vol Score'; try { localStorage.setItem('tabPick', JSON.stringify({ w, d: iso(ist()) })) } catch (_) { } };
+$('tVol').onclick = () => show('vol'); $('tOr').onclick = () => show('or');
+{ let pick = null; try { pick = JSON.parse(localStorage.getItem('tabPick') || 'null') } catch (_) { }
+  const n = ist(), late = n.getDay() > 0 && n.getDay() < 6 && n.getHours() * 60 + n.getMinutes() >= 585;
+  show(pick && pick.d === iso(n) ? pick.w : late ? 'or' : 'vol') }
+
+function calc() {
+  const pc = num('opc'), o = num('oo'), hi = num('oh'), lo = num('ol'), p = num('op');
+  const hero = document.querySelector('#pgOr .hero');
+  $('oSide').innerHTML = SIDE.map(r => `<tr data-q="${r[0]}"><td>${POS[r[0]]}</td><td>${r[1]}</td><td>${r[1] ? r[2] + '%' : '–'}</td><td>${r[1] ? r[3] + '%' : '–'}</td><td>${r[1] ? r[4] + '%' : '–'}</td></tr>`).join('');
+  $('oSize').innerHTML = SIZE.map(r => `<tr data-b="${r[0]}"><td>${BAND()[r[0]]}</td><td>${r[1]}</td><td>${r[1] ? r[2] + '%' : '–'}</td><td>${r[1] ? (pc ? fmt(r[3] / 100 * pc) + ' · ' : '') + r[3].toFixed(2) + '%' : '–'}</td></tr>`).join('');
+  save();
+  const okIn = pc && o && hi && lo && p != null && hi >= lo && p <= hi + 0.01 && p >= lo - 0.01;
+  $('hOp').textContent = 'Nifty at 09:45 (close of the 09:30 candle)';
+  if (!okIn) {
+    hero.className = 'hero'; $('oBig').textContent = '–'; $('oSay').textContent = '';
+    $('oC1').textContent = hi != null && lo != null && hi < lo ? 'High is below Low — check the numbers' : p != null && hi && lo && (p > hi || p < lo) ? '09:45 price must be between Low and High' : 'Enter the 09:45 numbers below';
+    $('oC1').className = 'chip'; $('oC2').hidden = $('oC3').hidden = true; $('oRange').textContent = '';
+    $('oLv').innerHTML = '<div class="row lv"><span class="mu2">Enter the numbers below to see the levels</span></div>'; return;
+  }
+  const f = hi > lo ? (p - lo) / (hi - lo) : .5, q = f >= 2 / 3 ? 2 : f <= 1 / 3 ? 0 : 1, S = SIDE[q];
+  const orp = 100 * (hi - lo) / o, b = orp < CUTS[0] ? 0 : orp < CUTS[1] ? 1 : 2, Z = SIZE[b];
+  const up = S[5] / 100 * pc, dn = S[6] / 100 * pc;
+  $('hOp').textContent = `${POS[q].toLowerCase()} of the range (${Math.round(f * 100)}% of the way up)`;
+  document.querySelectorAll('#oSide tr').forEach(t => t.className = +t.dataset.q === q ? 'on' : '');
+  document.querySelectorAll('#oSize tr').forEach(t => t.className = +t.dataset.b === b ? 'on' : '');
+  $('oRange').textContent = `09:15–09:45: ${fmt(hi - lo)} pts · ${orp.toFixed(2)}%`;
+  if (q === 2) {
+    hero.className = 'hero up'; $('oBig').innerHTML = '▲ UP<small>leaning up</small>';
+    $('oC1').textContent = `${S[4]}% closed above the open`; $('oC2').textContent = `${S[2]}% broke ${fmt(hi)} first`;
+    $('oSay').textContent = `Nifty at 09:45 (${fmt(p)}) is in the top third of its first-30-minute range. Upside about +${fmt(up)} pts above ${fmt(hi)} → ${fmt(hi + up)}. The call fails if it breaks below ${fmt(lo)} first (${S[3]}% of such days).`;
+  } else if (q === 0) {
+    hero.className = 'hero dn'; $('oBig').innerHTML = '▼ DOWN<small>leaning down</small>';
+    $('oC1').textContent = `${100 - S[4]}% closed below the open`; $('oC2').textContent = `${S[3]}% broke ${fmt(lo)} first`;
+    $('oSay').textContent = `Nifty at 09:45 (${fmt(p)}) is in the bottom third of its first-30-minute range. Downside about −${fmt(dn)} pts below ${fmt(lo)} → ${fmt(lo - dn)}. The call fails if it breaks above ${fmt(hi)} first (${S[2]}% of such days).`;
+  } else {
+    hero.className = 'hero'; $('oBig').innerHTML = '◆ WAIT<small>no clear side</small>';
+    $('oC1').textContent = `High first ${S[2]}% · Low first ${S[3]}%`; $('oC2').textContent = `${S[4]}% closed above the open`;
+    $('oSay').textContent = `Nifty at 09:45 (${fmt(p)}) is in the middle of its first-30-minute range — too close to call. Watch for a break above ${fmt(hi)} or below ${fmt(lo)}.`;
+  }
+  $('oC1').className = 'chip'; $('oC2').className = 'chip'; $('oC2').hidden = false;
+  $('oC3').hidden = false; $('oC3').textContent = `Day range ~${fmt(Z[3] / 100 * pc)} pts · ${Z[2]}% big-day chance`; $('oC3').className = 'chip ' + (Z[2] >= 70 ? 'big' : Z[2] >= 45 ? 'norm' : 'calm');
+  const row = (k, sub, v, vs, cls) => `<div class="row lv"><div class="k">${k}<small>${sub}</small></div><div class="v ${cls || ''}">${v}<small>${vs}</small></div></div>`;
+  $('oLv').innerHTML =
+    (up >= 1 ? row('Upside target', `typical move above the 09:45 high ${fmt(hi)}`, fmt(hi + up), `+${fmt(up)} pts`, 'gup')
+      : row('Upside target', `on most days like this Nifty did not go above ${fmt(hi)}`, '—', 'usually not reached', 'gup')) +
+    row('09:45 high', 'break above = up side', fmt(hi), `${hi >= o ? '+' : '−'}${fmt(Math.abs(hi - o))} from the open`) +
+    row('Open', '09:15', fmt(o), `${o >= pc ? '+' : '−'}${fmt(Math.abs(o - pc))} vs PDC ${fmt(pc)}`) +
+    row('09:45 low', 'break below = down side', fmt(lo), `${lo >= o ? '+' : '−'}${fmt(Math.abs(lo - o))} from the open`) +
+    (dn >= 1 ? row('Downside target', `typical move below the 09:45 low ${fmt(lo)}`, fmt(lo - dn), `−${fmt(dn)} pts`, 'gdn')
+      : row('Downside target', `on most days like this Nifty did not go below ${fmt(lo)}`, '—', 'usually not reached', 'gdn')) +
+    row('Size of the day', `day high − day low, either way · ${BAND()[b]} band`, `${fmt(Z[3] / 100 * pc)} pts`, `${Z[3].toFixed(2)}% · ${Z[2]}% big days`);
+}
+ids.forEach(i => $(i).addEventListener('input', calc));
+$('oclr').addEventListener('click', () => { ['oo', 'oh', 'ol', 'op'].forEach(i => $(i).value = ''); calc(); $('oo').focus() });
+calc();
+
+// ---- or30.json beside this page (GitHub, from Yahoo): history tables always; today's numbers once 09:45 has passed
+fetch('or30.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
+  if (!D) { $('oAuto').textContent = 'manual entry'; return }
+  if (Array.isArray(D.size) && D.size.length === 3 && D.days) { SIZE = D.size; SIDE = D.side; CUTS = D.cuts || CUTS; BIG = D.big || BIG;
+    $('oHist').textContent = `${D.days} Nifty days of 15-minute data from Yahoo, ${dmy(D.from)} to ${dmy(D.to)} — grows by one day every evening. Big day = ${BIG}%+ between the day's high and low.` }
+  const T = D.today, today = iso(ist());
+  if (T && T.date === today) {
+    let last = null; try { last = localStorage.getItem('or30Filled') } catch (_) { }
+    if (last !== today) { $('opc').value = T.pc; $('oo').value = T.o; $('oh').value = T.orh; $('ol').value = T.orl; $('op').value = T.p945; try { localStorage.setItem('or30Filled', today) } catch (_) { } }
+    $('oAuto').innerHTML = `<span style="color:var(--ok)">auto-filled · ${dmy(today)} 09:45</span>`;
+  } else {
+    const n = ist(), mins = n.getHours() * 60 + n.getMinutes(), wk = n.getDay() > 0 && n.getDay() < 6;
+    $('oAuto').textContent = wk && mins >= 585 && mins < 960 ? 'today not in yet · type it in or pull to refresh' : 'fills after 09:45 on trading days';
+    if (wk && mins < 585) { try { if (localStorage.getItem('or30Filled') !== today) ['oo', 'oh', 'ol', 'op'].forEach(i => $(i).value = '') } catch (_) { } }
+    if (!$('opc').value && $('pc').value) $('opc').value = $('pc').value;
+  }
+  calc();
+}).catch(() => { $('oAuto').textContent = 'offline · last numbers' });
+// PDC: the Vol page's PDC (from data.json) unless today's OR30 numbers came in
+setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem('or30Filled') !== iso(ist()))) { $('opc').value = $('pc').value; calc() } }, 1500);
 }
 </script>
 <script>
