@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Vol Score">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -20,9 +20,10 @@
    COLOUR and TYPE: system font (SF Pro on iPhone), grouped grey ground, deep navy result card, red only for big days.
    LAYOUT: one column, max 560px: app bar, result, inputs, history, status. */
 :root{color-scheme:light dark;
-  --bg:light-dark(#f2f3f6,#000000);--card:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#0f1420,#f2f3f6);
-  --mute:light-dark(#6b7280,#98989f);--line:light-dark(#e5e7eb,#2c2c2e);--field:light-dark(#f4f5f8,#2c2c2e);
-  --navy:#0b2545;--navy2:#13315c;--big:#e5484d;--norm:#f5a524;--calm:#3e9bff;--ok:light-dark(#0f7b3f,#4ade80)}
+  --bg:light-dark(#f2f3f6,#0b0c0f);--card:light-dark(#ffffff,#15171c);--ink:light-dark(#0f1420,#eef0f4);
+  --mute:light-dark(#5f6673,#a3a9b5);--line:light-dark(#e5e7eb,#23262d);--field:light-dark(#f2f3f6,#1d2027);
+  --navy:#0b2545;--navy2:#13315c;--big:light-dark(#d93b40,#f87171);--norm:light-dark(#e0950f,#fbbf24);--calm:light-dark(#2f86ef,#60a5fa);
+  --ok:light-dark(#0f7b3f,#34d399);--accent:light-dark(#2f86ef,#7ab4ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -57,6 +58,50 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .row.lv .v small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
 .row.lv .k{font-size:16px;font-weight:600}.row.lv .k small{display:block;font-size:12.5px;font-weight:400;color:var(--mute)}
 .gup{color:var(--ok)}.gdn{color:var(--big)}.mu2{color:var(--mute);font-size:14px}
+/* 7-Dec-2026: cleaner, easier to read — mainly dark mode */
+.bar h1{font-size:28px}
+.seg{background:light-dark(#e3e5ea,#15171c);border:1px solid light-dark(transparent,#23262d);border-radius:12px;padding:3px}
+.seg button{color:var(--mute);font-size:14.5px}
+.seg button[aria-selected=true]{background:light-dark(#fff,#2a2e38);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.hero{border:1px solid transparent}
+.hero .lab{font-size:13px;opacity:1;color:rgba(255,255,255,.78);font-weight:500}
+.dir{display:flex;align-items:baseline;gap:10px;margin-top:6px;font-size:40px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
+.dir .arw{font-size:26px;transform:translateY(-3px)}
+.dir small{font-size:15px;font-weight:500;opacity:.8;letter-spacing:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.tile{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 10px 9px;display:flex;flex-direction:column;gap:2px}
+.tile.wide{grid-column:1/-1}
+.tile b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tile span{font-size:12px;line-height:1.3;color:rgba(255,255,255,.8)}
+.hero .say{font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.9);opacity:1;margin-top:12px}
+.row.lv{position:relative;padding-left:18px}
+.row.lv::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 3px 3px 0;background:var(--lvc,transparent)}
+.row.lv.t-up{--lvc:var(--ok)}.row.lv.t-hi{--lvc:color-mix(in srgb,var(--ok) 45%,transparent)}.row.lv.t-o{--lvc:var(--mute)}
+.row.lv.t-lo{--lvc:color-mix(in srgb,var(--big) 45%,transparent)}.row.lv.t-dn{--lvc:var(--big)}.row.lv.t-sz{--lvc:var(--accent)}
+.row.lv .v small,.row.lv .k small{color:var(--mute)}
+.ghead b{color:var(--mute)}
+.row label{font-size:16.5px}
+.row .hint{font-size:12.5px;line-height:1.35}
+.row input{font-size:17px;background:var(--field);border:1px solid light-dark(transparent,#2b2f38)}
+.pt{background:light-dark(#eceef2,#262a33);color:var(--mute);font-size:11.5px}
+.pt.on{background:var(--accent);color:light-dark(#fff,#0b0c0f)}
+th{color:var(--mute);font-weight:600}
+tr.on td{background:light-dark(#eaf2ff,#1b2638)!important}
+tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.foot{color:var(--mute)}
+@media (prefers-color-scheme:dark){
+  .hero{background:linear-gradient(165deg,#16233a,#101827);border-color:#24324d;box-shadow:none}
+  .hero.up{background:linear-gradient(165deg,#10291f,#0d1b16);border-color:#1f4a37}
+  .hero.dn{background:linear-gradient(165deg,#2c1517,#1d0f11);border-color:#5a262a}
+  .hero.up .dir{color:#4ade80}.hero.dn .dir{color:#fb7185}
+  .tile{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06)}
+  .chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
+  .chip.calm{background:rgba(96,165,250,.18);color:#bcd8ff;border-color:rgba(96,165,250,.35)}
+  .chip.norm{background:rgba(251,191,36,.16);color:#fde68a;border-color:rgba(251,191,36,.35)}
+  .chip.big{background:rgba(248,113,113,.16);color:#fecaca;border-color:rgba(248,113,113,.38)}
+  .band i{border-color:#101827}
+}
+
 </style>
 <main class="app">
   <header class="bar"><h1 id="ttl">Vol Score</h1><span class="d num" id="today"></span></header>
@@ -121,9 +166,9 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
   </div>
   <div id="pgOr" hidden>
   <section class="hero" aria-live="polite">
-    <div class="lab" id="oLab">Direction from the first 30 minutes (09:15–09:45)</div>
-    <div class="val" id="oBig">–</div>
-    <div class="chips"><span class="chip" id="oC1">Enter the 09:45 numbers below</span><span class="chip" id="oC2" hidden></span><span class="chip" id="oC3" hidden></span></div>
+    <div class="lab" id="oLab">Direction · first 30 minutes, decided at 09:45</div>
+    <div class="dir" id="oBig">–</div>
+    <div class="tiles" id="oTiles"><div class="tile wide"><span>Enter the 09:45 numbers below</span></div></div>
     <p class="say" id="oSay"></p>
   </section>
   <section class="group">
@@ -258,42 +303,41 @@ function calc() {
   $('hOp').textContent = 'Nifty at 09:45 (close of the 09:30 candle)';
   if (!okIn) {
     hero.className = 'hero'; $('oBig').textContent = '–'; $('oSay').textContent = '';
-    $('oC1').textContent = hi != null && lo != null && hi < lo ? 'High is below Low — check the numbers' : p != null && hi && lo && (p > hi || p < lo) ? '09:45 price must be between Low and High' : 'Enter the 09:45 numbers below';
-    $('oC1').className = 'chip'; $('oC2').hidden = $('oC3').hidden = true; $('oRange').textContent = '';
+    $('oTiles').innerHTML = `<div class="tile wide"><span>${hi != null && lo != null && hi < lo ? 'High is below Low — check the numbers' : p != null && hi && lo && (p > hi || p < lo) ? 'The 09:45 price must be between Low and High' : 'Enter the 09:45 numbers below'}</span></div>`;
+    $('oRange').textContent = '';
     $('oLv').innerHTML = '<div class="row lv"><span class="mu2">Enter the numbers below to see the levels</span></div>'; return;
   }
   const f = hi > lo ? (p - lo) / (hi - lo) : .5, q = f >= 2 / 3 ? 2 : f <= 1 / 3 ? 0 : 1, S = SIDE[q];
   const orp = 100 * (hi - lo) / o, b = orp < CUTS[0] ? 0 : orp < CUTS[1] ? 1 : 2, Z = SIZE[b];
   const up = S[5] / 100 * pc, dn = S[6] / 100 * pc;
+  const tile = (v, l) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`;
   $('hOp').textContent = `${POS[q].toLowerCase()} of the range (${Math.round(f * 100)}% of the way up)`;
   document.querySelectorAll('#oSide tr').forEach(t => t.className = +t.dataset.q === q ? 'on' : '');
   document.querySelectorAll('#oSize tr').forEach(t => t.className = +t.dataset.b === b ? 'on' : '');
   $('oRange').textContent = `09:15–09:45: ${fmt(hi - lo)} pts · ${orp.toFixed(2)}%`;
   if (q === 2) {
-    hero.className = 'hero up'; $('oBig').innerHTML = '▲ UP<small>leaning up</small>';
-    $('oC1').textContent = `${S[4]}% closed above the open`; $('oC2').textContent = `${S[2]}% broke ${fmt(hi)} first`;
+    hero.className = 'hero up'; $('oBig').innerHTML = '<span class="arw">▲</span>UP<small>leaning up</small>';
+    $('oTiles').innerHTML = tile(S[4] + '%', 'closed above the open') + tile(S[2] + '%', `broke ${fmt(hi)} first`) + tile(fmt(Z[3] / 100 * pc), `pts day range · ${Z[2]}% big`);
     $('oSay').textContent = `Nifty at 09:45 (${fmt(p)}) is in the top third of its first-30-minute range. Upside about +${fmt(up)} pts above ${fmt(hi)} → ${fmt(hi + up)}. The call fails if it breaks below ${fmt(lo)} first (${S[3]}% of such days).`;
   } else if (q === 0) {
-    hero.className = 'hero dn'; $('oBig').innerHTML = '▼ DOWN<small>leaning down</small>';
-    $('oC1').textContent = `${100 - S[4]}% closed below the open`; $('oC2').textContent = `${S[3]}% broke ${fmt(lo)} first`;
+    hero.className = 'hero dn'; $('oBig').innerHTML = '<span class="arw">▼</span>DOWN<small>leaning down</small>';
+    $('oTiles').innerHTML = tile((100 - S[4]) + '%', 'closed below the open') + tile(S[3] + '%', `broke ${fmt(lo)} first`) + tile(fmt(Z[3] / 100 * pc), `pts day range · ${Z[2]}% big`);
     $('oSay').textContent = `Nifty at 09:45 (${fmt(p)}) is in the bottom third of its first-30-minute range. Downside about −${fmt(dn)} pts below ${fmt(lo)} → ${fmt(lo - dn)}. The call fails if it breaks above ${fmt(hi)} first (${S[2]}% of such days).`;
   } else {
-    hero.className = 'hero'; $('oBig').innerHTML = '◆ WAIT<small>no clear side</small>';
-    $('oC1').textContent = `High first ${S[2]}% · Low first ${S[3]}%`; $('oC2').textContent = `${S[4]}% closed above the open`;
+    hero.className = 'hero'; $('oBig').innerHTML = '<span class="arw">◆</span>WAIT<small>no clear side</small>';
+    $('oTiles').innerHTML = tile(S[2] + '%', `broke ${fmt(hi)} first`) + tile(S[3] + '%', `broke ${fmt(lo)} first`) + tile(fmt(Z[3] / 100 * pc), `pts day range · ${Z[2]}% big`);
     $('oSay').textContent = `Nifty at 09:45 (${fmt(p)}) is in the middle of its first-30-minute range — too close to call. Watch for a break above ${fmt(hi)} or below ${fmt(lo)}.`;
   }
-  $('oC1').className = 'chip'; $('oC2').className = 'chip'; $('oC2').hidden = false;
-  $('oC3').hidden = false; $('oC3').textContent = `Day range ~${fmt(Z[3] / 100 * pc)} pts · ${Z[2]}% big-day chance`; $('oC3').className = 'chip ' + (Z[2] >= 70 ? 'big' : Z[2] >= 45 ? 'norm' : 'calm');
-  const row = (k, sub, v, vs, cls) => `<div class="row lv"><div class="k">${k}<small>${sub}</small></div><div class="v ${cls || ''}">${v}<small>${vs}</small></div></div>`;
+  const row = (k, sub, v, vs, cls, t) => `<div class="row lv ${t || ''}"><div class="k">${k}<small>${sub}</small></div><div class="v ${cls || ''}">${v}<small>${vs}</small></div></div>`;
   $('oLv').innerHTML =
-    (up >= 1 ? row('Upside target', `typical move above the 09:45 high ${fmt(hi)}`, fmt(hi + up), `+${fmt(up)} pts`, 'gup')
-      : row('Upside target', `on most days like this Nifty did not go above ${fmt(hi)}`, '—', 'usually not reached', 'gup')) +
-    row('09:45 high', 'break above = up side', fmt(hi), `${hi >= o ? '+' : '−'}${fmt(Math.abs(hi - o))} from the open`) +
-    row('Open', '09:15', fmt(o), `${o >= pc ? '+' : '−'}${fmt(Math.abs(o - pc))} vs PDC ${fmt(pc)}`) +
-    row('09:45 low', 'break below = down side', fmt(lo), `${lo >= o ? '+' : '−'}${fmt(Math.abs(lo - o))} from the open`) +
-    (dn >= 1 ? row('Downside target', `typical move below the 09:45 low ${fmt(lo)}`, fmt(lo - dn), `−${fmt(dn)} pts`, 'gdn')
-      : row('Downside target', `on most days like this Nifty did not go below ${fmt(lo)}`, '—', 'usually not reached', 'gdn')) +
-    row('Size of the day', `day high − day low, either way · ${BAND()[b]} band`, `${fmt(Z[3] / 100 * pc)} pts`, `${Z[3].toFixed(2)}% · ${Z[2]}% big days`);
+    (up >= 1 ? row('Upside target', `typical move above the 09:45 high ${fmt(hi)}`, fmt(hi + up), `+${fmt(up)} pts`, 'gup', 't-up')
+      : row('Upside target', `on most days like this Nifty did not go above ${fmt(hi)}`, '—', 'usually not reached', 'gup', 't-up')) +
+    row('09:45 high', 'break above = up side', fmt(hi), `${hi >= o ? '+' : '−'}${fmt(Math.abs(hi - o))} from the open`, '', 't-hi') +
+    row('Open', '09:15', fmt(o), `${o >= pc ? '+' : '−'}${fmt(Math.abs(o - pc))} vs PDC ${fmt(pc)}`, '', 't-o') +
+    row('09:45 low', 'break below = down side', fmt(lo), `${lo >= o ? '+' : '−'}${fmt(Math.abs(lo - o))} from the open`, '', 't-lo') +
+    (dn >= 1 ? row('Downside target', `typical move below the 09:45 low ${fmt(lo)}`, fmt(lo - dn), `−${fmt(dn)} pts`, 'gdn', 't-dn')
+      : row('Downside target', `on most days like this Nifty did not go below ${fmt(lo)}`, '—', 'usually not reached', 'gdn', 't-dn')) +
+    row('Size of the day', `day high − day low, either way · ${BAND()[b]} band`, `${fmt(Z[3] / 100 * pc)} pts`, `${Z[3].toFixed(2)}% · ${Z[2]}% big days`, '', 't-sz');
 }
 ids.forEach(i => $(i).addEventListener('input', calc));
 $('oclr').addEventListener('click', () => { ['oo', 'oh', 'ol', 'op'].forEach(i => $(i).value = ''); calc(); $('oo').focus() });
