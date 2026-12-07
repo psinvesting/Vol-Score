@@ -74,7 +74,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .bar .hr{display:flex;align-items:center;gap:10px}
 .bar h1{white-space:nowrap}
 .ghead b{white-space:nowrap;flex:none}.ghead>span{text-align:right;margin-left:12px}
-body.snap #share,body.snap .btns{display:none!important}
+body.snap #share,body.snap .btns,body.snap .group.fold.shut{display:none!important}   /* folded sections are left out of the picture */
 #share{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--accent);color:light-dark(#fff,#0b0c0f);font-size:14px;font-weight:700}
 #share[disabled]{opacity:.6}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top) 0 0}
@@ -443,7 +443,7 @@ document.querySelectorAll('.group.fold').forEach(g => {
   hd.addEventListener('click', ev => { if (ev.target.closest('a,button,input')) return; set(!g.classList.contains('shut')) });
   hd.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); set(!g.classList.contains('shut')) } });
 });
-// ---- Share: the open tab as one picture (as it looks now — folded sections stay folded), then the iPhone share sheet
+// ---- Share: the open tab as one picture (folded sections are left out completely), then the iPhone share sheet
 {
   const $ = id => document.getElementById(id);
   let FILE = null, URLx = null;
