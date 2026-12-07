@@ -64,6 +64,28 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .sumc p{margin:0;font-size:15px;line-height:1.5}
 .sumc p.s{font-size:13px;color:var(--mute)}
 .sumc b.u{color:var(--ok)}.sumc b.d{color:var(--big)}
+/* fold / unfold (7-Dec-2026) */
+.fold .ghead{cursor:pointer;user-select:none;-webkit-user-select:none;align-items:center;min-height:32px}
+.fold .ghead b::before{content:"";display:inline-block;width:7px;height:7px;margin:0 9px 2px 2px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s}
+.fold.shut .ghead b::before{transform:rotate(-45deg);margin-bottom:0}
+.fold.shut>:not(.ghead){display:none!important}
+.fold.shut .ghead{background:var(--card);border-radius:12px;padding:10px 12px}
+/* share (7-Dec-2026) */
+.bar .hr{display:flex;align-items:center;gap:10px}
+.bar h1{white-space:nowrap}
+.ghead b{white-space:nowrap;flex:none}.ghead>span{text-align:right;margin-left:12px}
+body.snap #share,body.snap .btns{display:none!important}
+#share{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--accent);color:light-dark(#fff,#0b0c0f);font-size:14px;font-weight:700}
+#share[disabled]{opacity:.6}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top) 0 0}
+.sheet[hidden]{display:none}
+.sheet-in{background:var(--bg);width:100%;max-width:560px;max-height:92vh;border-radius:18px 18px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet-h{display:flex;justify-content:space-between;align-items:center}
+.sheet-h b{font-size:17px}
+.sheet-img{overflow:auto;border-radius:12px;border:1px solid var(--line);background:var(--card);flex:1;min-height:0}
+.sheet-img img{width:100%;display:block}
+.go{background:var(--accent);color:light-dark(#fff,#0b0c0f);font-size:16px;font-weight:700;min-height:48px;border-radius:12px}
+#shNote{margin:0;text-align:center}
 /* 7-Dec-2026: cleaner, easier to read — mainly dark mode */
 .bar h1{font-size:28px}
 .seg{background:light-dark(#e3e5ea,#15171c);border:1px solid light-dark(transparent,#23262d);border-radius:12px;padding:3px}
@@ -112,7 +134,7 @@ tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 
 </style>
 <main class="app">
-  <header class="bar"><h1 id="ttl">Nifty Levels</h1><span class="d num" id="today"></span></header>
+  <header class="bar"><h1 id="ttl">Nifty Levels</h1><span class="hr"><span class="d num" id="today"></span><button id="share" type="button" aria-label="Share this tab as a picture"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share</button></span></header>
   <nav class="seg" role="tablist"><button type="button" id="tVol" role="tab" aria-selected="true">Vol · 09:10</button><button type="button" id="tOr" role="tab" aria-selected="false">OR30 · 09:45</button></nav>
   <div id="pgVol">
 
@@ -142,8 +164,8 @@ tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 button{font:600 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--calm);cursor:pointer}
 button:focus-visible{outline:2px solid var(--calm)}
 </style>
-  <section class="group">
-    <div class="ghead"><b>Inputs</b><span id="auto"></span></div>
+  <section class="group fold shut" data-k="vin">
+    <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Inputs</b><span id="auto"></span></div>
     <div class="card">
       <div class="row"><label for="pc">PDC</label><input id="pc" class="num" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint">Nifty, yesterday's close</div></div>
       <div class="row"><label for="vix">VIX <span class="pt" id="pVix"></span></label><input id="vix" class="num" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint">Yesterday's close · +1 at 15.6 · +2 at 18.9</div></div>
@@ -162,8 +184,8 @@ tbody tr:first-child td{border-top:0}
 tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
 .foot{font-size:12.5px;color:var(--mute);padding:10px 4px 0;line-height:1.45}
 </style>
-  <section class="group">
-    <div class="ghead"><b>History</b><span>big day = 0.9%+ day range</span></div>
+  <section class="group fold shut" data-k="vhist">
+    <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>History</b><span>big day = 0.9%+ day range</span></div>
     <div class="card">
       <table aria-label="Vol score history">
         <thead><tr><th>Score</th><th>Days</th><th>Big day</th><th>Expected</th></tr></thead>
@@ -184,8 +206,8 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
     <div class="ghead"><b>Levels</b><span id="oRange"></span></div>
     <div class="card" id="oLv"><div class="row lv"><span class="mu2">Enter the numbers below to see the levels</span></div></div>
   </section>
-  <section class="group">
-    <div class="ghead"><b>Inputs</b><span id="oAuto"></span></div>
+  <section class="group fold shut" data-k="oin">
+    <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Inputs</b><span id="oAuto"></span></div>
     <div class="card">
       <div class="row"><label for="opc">PDC</label><input id="opc" class="num" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint">Nifty, yesterday's close</div></div>
       <div class="row"><label for="oo">Open</label><input id="oo" class="num" inputmode="decimal" autocomplete="off" placeholder="09:15"><div class="hint">Nifty's open at 09:15</div></div>
@@ -195,15 +217,15 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
     </div>
     <div class="btns"><button id="oclr" type="button">Clear today</button></div>
   </section>
-  <section class="group">
-    <div class="ghead"><b>History · direction</b><span>where 09:45 sits in the range</span></div>
+  <section class="group fold shut" data-k="odir">
+    <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>History · direction</b><span>where 09:45 sits in the range</span></div>
     <div class="card"><table aria-label="OR30 direction history">
       <thead><tr><th>At 09:45</th><th>Days</th><th>High first</th><th>Low first</th><th>Up close</th></tr></thead>
       <tbody id="oSide"></tbody></table></div>
     <p class="foot">High first / Low first = which side of the 09:15–09:45 range broke first after 09:45. Up close = closed above the open.</p>
   </section>
-  <section class="group">
-    <div class="ghead"><b>History · size</b><span>first 30 min, % of the open</span></div>
+  <section class="group fold shut" data-k="osize">
+    <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>History · size</b><span>first 30 min, % of the open</span></div>
     <div class="card"><table aria-label="OR30 size history">
       <thead><tr><th>Range</th><th>Days</th><th>Big day</th><th>Day range</th></tr></thead>
       <tbody id="oSize"></tbody></table></div>
@@ -211,6 +233,14 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
   </section>
   </div>
 </main>
+<div class="sheet" id="sheet" hidden role="dialog" aria-label="Share picture">
+  <div class="sheet-in">
+    <div class="sheet-h"><b id="shT">Share</b><button type="button" id="shX">Close</button></div>
+    <div class="sheet-img"><img id="shImg" alt="Picture of this tab"></div>
+    <button type="button" id="shGo" class="go">Share to WhatsApp, Messages…</button>
+    <p class="mu2" id="shNote">Or press and hold the picture to save it to Photos.</p>
+  </div>
+</div>
 
 <script>
 {
@@ -401,6 +431,54 @@ fetch('or30.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
 }).catch(() => { $('oAuto').textContent = 'offline · last numbers' });
 // PDC: the Vol page's PDC (from data.json) unless today's OR30 numbers came in
 setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem('or30Filled') !== iso(ist()))) { $('opc').value = $('pc').value; calc() } }, 1500);
+}
+</script>
+<script src="screenshot.js"></script>
+<script>
+// ---- fold / unfold the Inputs and History sections — 7-Dec-2026: folded every time the app opens; tap a heading to open it
+document.querySelectorAll('.group.fold').forEach(g => {
+  const hd = g.querySelector('.ghead');
+  const set = shut => { g.classList.toggle('shut', shut); hd.setAttribute('aria-expanded', String(!shut)) };
+  set(true);
+  hd.addEventListener('click', ev => { if (ev.target.closest('a,button,input')) return; set(!g.classList.contains('shut')) });
+  hd.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); set(!g.classList.contains('shut')) } });
+});
+// ---- Share: the open tab as one picture (as it looks now — folded sections stay folded), then the iPhone share sheet
+{
+  const $ = id => document.getElementById(id);
+  let FILE = null, URLx = null;
+  const ist = () => new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 6e4);
+  const stamp = () => { const d = ist(), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}.${p(d.getMinutes())}` };
+  $('share').addEventListener('click', async () => {
+    const b = $('share'); b.disabled = true; const old = b.lastChild.textContent; b.lastChild.textContent = 'Making…';
+    try {
+      document.activeElement && document.activeElement.blur && document.activeElement.blur();
+      const tab = $('pgOr').hidden ? 'Vol' : 'OR30';
+      const node = document.querySelector('main.app');
+      const bg = getComputedStyle(document.body).backgroundColor;
+      document.body.classList.add('snap');                  // no Share / Clear buttons in the picture
+      let blob;
+      try {
+        const opt = { scale: 2, backgroundColor: bg, width: node.offsetWidth, height: node.scrollHeight };
+        await modernScreenshot.domToBlob(node, opt).catch(() => null);      // the first pass warms up fonts on iPhone
+        blob = await modernScreenshot.domToBlob(node, opt);
+      } finally { document.body.classList.remove('snap') }
+      FILE = new File([blob], `Nifty Levels ${tab} ${stamp()}.png`, { type: 'image/png' });
+      if (URLx) URL.revokeObjectURL(URLx);
+      URLx = URL.createObjectURL(blob);
+      $('shImg').src = URLx; $('shT').textContent = `Share · ${tab}`;
+      const can = !!(navigator.canShare && navigator.canShare({ files: [FILE] }));
+      $('shGo').hidden = !can; $('shNote').textContent = can ? 'Or press and hold the picture to save it to Photos.' : 'Press and hold the picture to save or share it.';
+      $('sheet').hidden = false;
+    } catch (e) { alert('Could not make the picture: ' + e.message) }
+    finally { b.disabled = false; b.lastChild.textContent = old }
+  });
+  $('shGo').addEventListener('click', () => {               // straight from the tap, as iPhone needs
+    if (!FILE) return;
+    navigator.share({ files: [FILE], title: FILE.name.replace(/\.png$/, '') }).then(() => { $('sheet').hidden = true }).catch(() => { });
+  });
+  $('shX').addEventListener('click', () => { $('sheet').hidden = true });
+  $('sheet').addEventListener('click', ev => { if (ev.target.id === 'sheet') $('sheet').hidden = true });
 }
 </script>
 <script>
