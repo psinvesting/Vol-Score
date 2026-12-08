@@ -549,6 +549,7 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
     const VT = cnt(a, vok), VB = cnt(a, e => e.vol && vtype(e.vol) === 'BIG' ? vok(e) : null), VQ = cnt(a, e => e.vol && vtype(e.vol) === 'QUIET' ? vok(e) : null), VS = cnt(a, siz);
     const VU = cnt(a, e => e.out.vol ? e.out.vol.up_hit : null), VD = cnt(a, e => e.out.vol ? e.out.vol.dn_hit : null);
     const OD = cnt(a, dir), OT = cnt(a, tgt);
+    const osz = e => e.or30 && e.out.or30 && e.or30.exp_pts ? (e.out.or30.size_hit != null ? e.out.or30.size_hit : (e.out.h - e.out.l) >= e.or30.exp_pts) : null, OS = cnt(a, osz);
     const U = cnt(a, e => e.or30 && e.or30.call === 'UP' ? dir(e) : null), W = cnt(a, e => e.or30 && e.or30.call === 'DOWN' ? dir(e) : null);
     const vm = a.filter(e => e.out.vol && isFinite(e.out.vol.err)), miss = vm.length ? Math.round(vm.reduce((s, e) => s + Math.abs(e.out.vol.err), 0) / vm.length) : null;
     const ax = a.filter(isx), XD = cnt(ax, dir), XV = cnt(ax, vok);
@@ -563,14 +564,14 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
         `<p>Exact size: within 25 pts of the estimate on ${VS.k} of ${VS.n}${miss != null ? `; on average off by <b>${miss} pts</b>` : ''}.</p>`;
     $('lgSumO').innerHTML = !a.length ? `<div class="tg">OR30 · 09:45 · direction</div><p>Nothing checked yet — the first results appear this evening.</p>`
       : `<div class="tg">OR30 · 09:45 · direction</div><div class="t">Direction right on ${ofs(OD)}</div>` +
-        `<p>▲ UP calls right ${U.k} of ${U.n} · ▼ DOWN calls right ${W.k} of ${W.n}. WAIT days are not judged.</p><p>Targets reached on ${OT.k} of ${OT.n}.</p>`;
+        `<p>▲ UP calls right ${U.k} of ${U.n} · ▼ DOWN calls right ${W.k} of ${W.n}. WAIT days are not judged.</p><p>Targets reached on ${OT.k} of ${OT.n}. <b>Size of the day</b> reached on <b>${OS.k} of ${OS.n}</b>.</p>`;
     $('lgX').textContent = ax.length ? `📅 On the ${ax.length} expiry day${ax.length === 1 ? '' : 's'}: OR30 direction right ${kof(XD)} · Vol day type right ${kof(XV)}.` : '';
     const callW = w => w.call === 'UP' ? '<b class="gup">▲ UP</b>' : w.call === 'DOWN' ? '<b class="gdn">▼ DOWN</b>' : '<b>◆ WAIT</b>';
     $('lgDays').innerHTML = days.length ? days.slice(0, Math.min(N, 60)).map(d => { const e = L[d], o = e.out || {}, v = e.vol, w = e.or30;
       const t = w && (w.call === 'UP' ? w.up_target : w.call === 'DOWN' ? w.dn_target : null);
       const lv = v ? `said <b>${vtype(v)}</b> (~${f0(v.exp_pts)} pts)${v.up_lvl ? `, up <b class="gup">+${f0(v.up_lvl - v.open)}</b> to ${f0(v.up_lvl)}` : ''}${v.dn_lvl ? `, down <b class="gdn">−${f0(v.open - v.dn_lvl)}</b> to ${f0(v.dn_lvl)}` : ''} → ` +
         (o.vol ? `moved <b>${f0(o.vol.rng_pts)}</b> pts${yes(vok(e))}${o.vol.up_hit != null ? ' · up level' + yes(o.vol.up_hit) : ''}${o.vol.dn_hit != null ? ' · down level' + yes(o.vol.dn_hit) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
-      const lo = w ? `said ${callW(w)}${t ? ', target ' + f0(t) : ''} → ` + (o.or30 ? `closed ${o.c >= o.o ? '<b class="gup">up</b>' : '<b class="gdn">down</b>'} ${f0(Math.abs(o.c - o.o))}${yes(o.or30.right)}${t ? ' · target' + yes(w.call === 'UP' ? o.or30.up_hit : o.or30.dn_hit) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
+      const lo = w ? `said ${callW(w)}${t ? ', target ' + f0(t) : ''}${w.exp_pts ? ', size ~' + f0(w.exp_pts) + ' pts' : ''} → ` + (o.or30 ? `closed ${o.c >= o.o ? '<b class="gup">up</b>' : '<b class="gdn">down</b>'} ${f0(Math.abs(o.c - o.o))}${yes(o.or30.right)}${t ? ' · target' + yes(w.call === 'UP' ? o.or30.up_hit : o.or30.dn_hit) : ''}${w.exp_pts ? ' · size ' + f0(o.h - o.l) + ' pts' + yes(osz(e)) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
       return `<div class="lgd"><div class="d">${dmy(d)}${isx(e) ? ' 📅' : ''}${o.c != null ? `<small>close ${f0(o.c)}${o.final ? '' : ' (so far)'}</small>` : ''}</div>` +
         `<div><span class="k v">Vol 09:10</span>${lv}</div><div><span class="k o">OR30 09:45</span>${lo}</div></div>` }).join('')
       : '<div class="lgd"><span class="mu2">No days yet</span></div>';

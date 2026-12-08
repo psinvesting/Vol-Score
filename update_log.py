@@ -98,7 +98,8 @@ def outcome(e, bar, first, final):
         out["or30"] = {"right": None if call == "WAIT" else (c > o if call == "UP" else c < o),
                        "up_hit": (h >= w["up_target"]) if w.get("up_target") else None,
                        "dn_hit": (l <= w["dn_target"]) if w.get("dn_target") else None,
-                       "first_right": None if call == "WAIT" or not first else first == ("up" if call == "UP" else "dn")}
+                       "first_right": None if call == "WAIT" or not first else first == ("up" if call == "UP" else "dn"),
+                       "rng_pts": round(h - l, 1), "size_hit": (h - l) >= w["exp_pts"] if w.get("exp_pts") else None}
     return out
 
 
