@@ -48,7 +48,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .band{position:relative;margin:18px 0 6px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--calm) 0 33%,var(--norm) 33% 66%,var(--big) 66% 100%);opacity:.9}
 .band i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.35);transition:left .35s ease}
 .bandlab{display:flex;justify-content:space-between;font-size:12px;opacity:.75}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:light-dark(#e3e5ea,#1c1c1e);border-radius:10px;padding:2px;margin:0 0 14px}
+.seg{display:grid;grid-template-columns:1fr 1fr .75fr;gap:2px;background:light-dark(#e3e5ea,#1c1c1e);border-radius:10px;padding:2px;margin:0 0 14px}
 .seg button{min-height:34px;border-radius:8px;color:var(--ink);font-size:14px;font-weight:600}
 .seg button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .hero.up{background:linear-gradient(160deg,#127a45,#0b4d2c)}.hero.dn{background:linear-gradient(160deg,#a3262b,#6b1418)}
@@ -58,6 +58,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .row.lv .v small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
 .row.lv .k{font-size:16px;font-weight:600}.row.lv .k small{display:block;font-size:12.5px;font-weight:400;color:var(--mute)}
 .gup{color:var(--ok)}.gdn{color:var(--big)}.mu2{color:var(--mute);font-size:14px}
+/* Log tab (8-Dec-2026) */
+.per{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}
+.per button{min-height:34px;border-radius:999px;background:var(--card);color:var(--mute);font-size:13.5px;border:1px solid var(--line)}
+.per button.on{background:var(--olive);color:#fff;border-color:transparent;font-weight:700}
+.lgd{padding:12px 14px;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.lgd:first-child{border-top:0}
+.lgd .d{font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:3px}
+.lgd .d small{font-weight:500;color:var(--mute);font-size:12.5px;margin-left:6px}
+.lgd .k{color:var(--mute);display:inline-block;min-width:52px}
+.ok{color:var(--ok);font-weight:800}.no{color:var(--big);font-weight:800}
 .sumc{padding:14px 16px;display:flex;flex-direction:column;gap:9px;border-left:4px solid var(--sumc,var(--accent))}
 .sumc.up{--sumc:var(--ok)}.sumc.dn{--sumc:var(--big)}.sumc.calm{--sumc:var(--calm)}.sumc.norm{--sumc:var(--norm)}.sumc.big{--sumc:var(--big)}
 .sumc .t{font-size:18px;font-weight:700;line-height:1.3}
@@ -136,7 +146,7 @@ tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 </style>
 <main class="app">
   <header class="bar"><h1 id="ttl">Nifty Levels</h1><span class="hr"><span class="d num" id="today"></span><button id="share" type="button" aria-label="Share this tab as a picture"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share</button></span></header>
-  <nav class="seg" role="tablist"><button type="button" id="tVol" role="tab" aria-selected="true">Vol · 09:10</button><button type="button" id="tOr" role="tab" aria-selected="false">OR30 · 09:45</button></nav>
+  <nav class="seg" role="tablist"><button type="button" id="tVol" role="tab" aria-selected="true">Vol · 09:10</button><button type="button" id="tOr" role="tab" aria-selected="false">OR30 · 09:45</button><button type="button" id="tLog" role="tab" aria-selected="false">Log</button></nav>
   <div id="pgVol">
 
   <section class="hero" aria-live="polite">
@@ -231,6 +241,24 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
       <thead><tr><th>Range</th><th>Days</th><th>Big day</th><th>Day range</th></tr></thead>
       <tbody id="oSize"></tbody></table></div>
     <p class="foot" id="oHist">1,234 Nifty days of 15-minute data, 07/12/2021 to 07/12/2026 (the desk's last 5 years) — kept up to date by GitHub every evening. Big day = 0.9%+ between the day's high and low.</p>
+  </section>
+  </div>
+  <div id="pgLog" hidden>
+  <nav class="per" id="lgPer"><button type="button" data-n="20">20 days</button><button type="button" data-n="60">60 days</button><button type="button" data-n="250">1 year</button><button type="button" data-n="1000000000">5 years</button></nav>
+  <section class="hero">
+    <div class="lab" id="lgLab">Direction calls (OR30, 09:45) that came true</div>
+    <div class="dir" id="lgBig">–</div>
+    <div class="tiles" id="lgTiles"></div>
+  </section>
+  <section class="group"><div class="card sumc" id="lgSum"></div></section>
+  <section class="group">
+    <div class="ghead"><b>Day by day</b><span>📅 expiry day</span></div>
+    <div class="card" id="lgDays"></div>
+  </section>
+  <section class="group fold shut" data-k="lgnum">
+    <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Show the numbers</b><span id="lgSpan"></span></div>
+    <div class="card"><table aria-label="Hit rates"><thead><tr><th>Period</th><th>Direction</th><th>Target</th><th>Size ±25</th></tr></thead><tbody id="lgRates"></tbody></table></div>
+    <p class="foot">Direction = UP / DOWN days that closed on that side of the open (WAIT days not counted). Target = the upside / downside target was reached. Size ±25 = the day's range came within 25 pts of the Vol estimate. Saved by GitHub every trading day and kept for 5 years; Vol's gap uses the 09:15 open, as Yahoo has no pre-open price.</p>
   </section>
   </div>
   <section class="group setg fold shut" id="setG" data-k="set">
@@ -377,9 +405,10 @@ const save = () => { try { const s = {}; ids.forEach(i => s[i] = $(i).value); lo
 if (!$('opc').value && $('pc').value) $('opc').value = $('pc').value;
 
 // Vol | OR30 switch (remembered); after 09:45 on a weekday it opens on OR30
-const show = w => { const or = w === 'or'; $('pgVol').hidden = or; $('pgOr').hidden = !or; $('tVol').setAttribute('aria-selected', !or); $('tOr').setAttribute('aria-selected', or);
+const show = w => { $('pgVol').hidden = w !== 'vol'; $('pgOr').hidden = w !== 'or'; $('pgLog').hidden = w !== 'log';
+  $('tVol').setAttribute('aria-selected', w === 'vol'); $('tOr').setAttribute('aria-selected', w === 'or'); $('tLog').setAttribute('aria-selected', w === 'log');
   try { localStorage.setItem('tabPick', JSON.stringify({ w, d: iso(ist()) })) } catch (_) { } };
-$('tVol').onclick = () => show('vol'); $('tOr').onclick = () => show('or');
+$('tVol').onclick = () => show('vol'); $('tOr').onclick = () => show('or'); $('tLog').onclick = () => show('log');
 { let pick = null; try { pick = JSON.parse(localStorage.getItem('tabPick') || 'null') } catch (_) { }
   const n = ist(), late = n.getDay() > 0 && n.getDay() < 6 && n.getHours() * 60 + n.getMinutes() >= 585;
   show(pick && pick.d === iso(n) ? pick.w : late ? 'or' : 'vol') }
@@ -487,6 +516,55 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
   el.addEventListener('change', () => { NLX.set(+el.value); show() });
   document.addEventListener('nl-exp', show); }
 </script>
+<script>
+// ---- Log tab (Satish, 8-Dec-2026; easy reading): pred_log.json beside this page, kept by GitHub (5 years).
+// Pick a period; the answer in words ("14 of 18 days"); each day as two lines — what the app said, what happened.
+{
+  const $ = id => document.getElementById(id);
+  const dmy = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+  const f0 = v => v == null ? '–' : Math.round(v).toLocaleString('en-IN');
+  const yes = v => v == null ? '' : v ? ' <span class="ok">✓</span>' : ' <span class="no">✗</span>';
+  const cnt = (a, f) => { const b = a.filter(e => f(e) != null); return { k: b.filter(f).length, n: b.length } };
+  const ofs = c => c.n ? `<b>${c.k} of ${c.n}</b> days (${Math.round(100 * c.k / c.n)}%)` : 'no days yet';
+  const pc = c => c.n ? Math.round(100 * c.k / c.n) + '%' : '–';
+  let L = null, N = 20; try { N = +(localStorage.getItem('logN') || 20) } catch (_) { }
+  function paint() {
+    document.querySelectorAll('#lgPer button').forEach(b => b.classList.toggle('on', +b.dataset.n === N));
+    const days = L ? Object.keys(L).sort().reverse() : [], done = days.filter(d => L[d].out);
+    const a = done.slice(0, N).map(d => L[d]);
+    const dir = e => e.or30 && e.out.or30 && e.or30.call !== 'WAIT' ? e.out.or30.right : null;
+    const tgt = e => e.or30 && e.out.or30 ? (e.or30.call === 'UP' ? e.out.or30.up_hit : e.or30.call === 'DOWN' ? e.out.or30.dn_hit : null) : null;
+    const siz = e => e.out.vol ? e.out.vol.within25 : null;
+    const D = cnt(a, dir), T = cnt(a, tgt), V = cnt(a, siz);
+    const U = cnt(a, e => e.or30 && e.or30.call === 'UP' ? dir(e) : null), W = cnt(a, e => e.or30 && e.or30.call === 'DOWN' ? dir(e) : null);
+    const vm = a.filter(e => e.out.vol && isFinite(e.out.vol.err)), miss = vm.length ? Math.round(vm.reduce((s, e) => s + Math.abs(e.out.vol.err), 0) / vm.length) : null;
+    $('lgBig').innerHTML = D.n ? `${D.k} of ${D.n}<small>days right · ${pc(D)}</small>` : '–';
+    $('lgTiles').innerHTML = `<div class="tile"><b>${pc(D)}</b><span>direction right</span></div><div class="tile"><b>${pc(T)}</b><span>target reached</span></div><div class="tile"><b>${miss == null ? '–' : miss}</b><span>pts off on day size (avg)</span></div>`;
+    $('lgSum').innerHTML = !a.length
+      ? `<div class="t">Nothing checked yet</div><p>The app's calls are saved every trading day after 09:45 and checked after the close. The first results appear this evening.</p>`
+      : `<div class="t">Over the last ${a.length} trading day${a.length === 1 ? '' : 's'}</div>` +
+        `<p><b>Direction (OR30):</b> right on ${ofs(D)}. UP calls ${U.k} of ${U.n}, DOWN calls ${W.k} of ${W.n}.</p>` +
+        `<p><b>Targets:</b> reached on ${ofs(T)}.</p>` +
+        `<p><b>Size of the day (Vol):</b> within 25 pts of the estimate on ${ofs(V)}${miss != null ? `; on average it was off by <b>${miss} pts</b>` : ''}.</p>` +
+        `<p class="s">WAIT days are not counted as right or wrong. ✓ came true · ✗ did not.</p>`;
+    const callW = w => w.call === 'UP' ? '<b class="gup">▲ UP</b>' : w.call === 'DOWN' ? '<b class="gdn">▼ DOWN</b>' : '<b>◆ WAIT</b>';
+    $('lgDays').innerHTML = days.length ? days.slice(0, Math.min(N, 60)).map(d => { const e = L[d], o = e.out || {}, v = e.vol, w = e.or30;
+      const t = w && (w.call === 'UP' ? w.up_target : w.call === 'DOWN' ? w.dn_target : null);
+      const said = [w ? callW(w) + (t ? ' · target ' + f0(t) : '') : '', v ? 'size ~' + f0(v.exp_pts) + ' pts' : ''].filter(Boolean).join(' · ') || '–';
+      const got = o.c == null ? '<span class="mu2">after the close</span>'
+        : [`closed ${f0(o.c)} (${o.c >= o.o ? '<b class="gup">up</b>' : '<b class="gdn">down</b>'} ${f0(Math.abs(o.c - o.o))})${w && o.or30 ? yes(o.or30.right) : ''}`,
+           t && o.or30 ? 'target' + yes(w.call === 'UP' ? o.or30.up_hit : o.or30.dn_hit) : '',
+           o.vol ? 'size ' + f0(o.vol.rng_pts) + yes(o.vol.within25) : ''].filter(Boolean).join(' · ') + (o.final ? '' : ' <span class="mu2">(so far)</span>');
+      return `<div class="lgd"><div class="d">${dmy(d)}${(v && v.is_exp) || (w && w.is_exp) ? ' 📅' : ''}</div><div><span class="k">Said</span>${said}</div><div><span class="k">Result</span>${got}</div></div>` }).join('')
+      : '<div class="lgd"><span class="mu2">No days yet</span></div>';
+    $('lgSpan').textContent = days.length ? dmy(days[days.length - 1]) + ' – ' + dmy(days[0]) : '';
+    $('lgRates').innerHTML = [['20 days', 20], ['60 days', 60], ['1 year', 250], ['5 years', 1e9]].map(([l, n]) => { const b = done.slice(0, n).map(d => L[d]);
+      return `<tr><td>${l} <span class="mu2">${b.length}d</span></td><td>${pc(cnt(b, dir))}</td><td>${pc(cnt(b, tgt))}</td><td>${pc(cnt(b, siz))}</td></tr>` }).join('');
+  }
+  document.querySelectorAll('#lgPer button').forEach(b => b.onclick = () => { N = +b.dataset.n; try { localStorage.setItem('logN', String(N)) } catch (_) { } paint() });
+  fetch('pred_log.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { L = j || {}; paint() }).catch(() => { L = {}; paint() });
+}
+</script>
 <script src="screenshot.js"></script>
 <script>
 // ---- fold / unfold the Inputs and History sections — 7-Dec-2026: folded every time the app opens; tap a heading to open it
@@ -507,7 +585,7 @@ document.querySelectorAll('.group.fold').forEach(g => {
     const b = $('share'); b.disabled = true; const old = b.lastChild.textContent; b.lastChild.textContent = 'Making…';
     try {
       document.activeElement && document.activeElement.blur && document.activeElement.blur();
-      const tab = $('pgOr').hidden ? 'Vol' : 'OR30';
+      const tab = !$('pgLog').hidden ? 'Log' : $('pgOr').hidden ? 'Vol' : 'OR30';
       const node = document.querySelector('main.app');
       const bg = getComputedStyle(document.body).backgroundColor;
       document.body.classList.add('snap');                  // no Share / Clear buttons in the picture
