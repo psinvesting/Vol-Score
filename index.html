@@ -23,7 +23,7 @@
   --bg:light-dark(#f2f3f6,#0b0c0f);--card:light-dark(#ffffff,#15171c);--ink:light-dark(#0f1420,#eef0f4);
   --mute:light-dark(#5f6673,#a3a9b5);--line:light-dark(#e5e7eb,#23262d);--field:light-dark(#f2f3f6,#1d2027);
   --navy:#0b2545;--navy2:#13315c;--big:light-dark(#d93b40,#f87171);--norm:light-dark(#e0950f,#fbbf24);--calm:light-dark(#2f86ef,#60a5fa);
-  --ok:light-dark(#0f7b3f,#34d399);--accent:light-dark(#2f86ef,#7ab4ff);--neon:#39ff14}
+  --ok:light-dark(#0f7b3f,#34d399);--accent:light-dark(#2f86ef,#7ab4ff);--neon:#39ff14;--olive:#6b8e23}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -91,7 +91,7 @@ body.snap #share,body.snap .btns,body.snap .group.fold.shut,body.snap .setg{disp
 .bar h1{font-size:28px}
 .seg{background:light-dark(#e3e5ea,#15171c);border:1px solid light-dark(transparent,#23262d);border-radius:12px;padding:3px}
 .seg button{color:var(--mute);font-size:14.5px}
-.seg button[aria-selected=true]{background:var(--neon);color:#06210a;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--neon) 55%,transparent)}
+.seg button[aria-selected=true]{background:var(--olive);color:#fff;font-weight:700;box-shadow:0 2px 8px color-mix(in srgb,var(--olive) 50%,transparent)}
 .seg button[aria-selected=false]:active{background:light-dark(#d6d9df,#20232b)}
 .seg button[aria-selected=true]::before{content:"● ";font-size:9px;vertical-align:2px}
 .hero{border:1px solid transparent}
