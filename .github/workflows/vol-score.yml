@@ -3,6 +3,7 @@
 #   Vol  : Monday-Friday 16:30, 18:30, 21:30 IST and 07:30, 08:45 IST next morning (a late or failed run is caught by the next).
 #   OR30 : Monday-Friday 09:50, 10:05 and 10:30 IST for today's 09:15-09:45 numbers (GitHub can start a few minutes late),
 #          and every evening run adds the finished day to the OR30 history (or30_days.json).
+#   Log  : the prediction log (pred_log.json): the day's calls from the morning runs, what happened from the evening runs.
 # "Run workflow" on the Actions tab runs it at once.
 # The Actions list keeps only the runs of the last 2 trading days (older ones are deleted by the last step, 7-Dec-2026).
 name: Vol Score data
@@ -31,11 +32,12 @@ jobs:
       - run: pip install yfinance
       - run: python update_vol.py
       - run: python update_or30.py
-      - name: Save data.json, or30.json, or30_days.json
+      - run: python update_log.py
+      - name: Save data.json, or30.json, or30_days.json, pred_log.json
         run: |
           git config user.name "vol-score-bot"
           git config user.email "vol-score-bot@users.noreply.github.com"
-          git add data.json or30.json or30_days.json 2>/dev/null || git add -A -- '*.json'
+          git add data.json or30.json or30_days.json pred_log.json 2>/dev/null || git add -A -- '*.json'
           git diff --cached --quiet || (git commit -m "Vol Score + OR30 data $(date -u +'%F %H:%M')" && git push)
       - name: Keep only the last 2 trading days of run history
         if: always()
