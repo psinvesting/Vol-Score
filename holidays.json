@@ -1,0 +1,16 @@
+{
+"note": "NSE trading holidays on weekdays (YYYY-MM-DD), used by Nifty Levels to move the weekly expiry to the trading day before a holiday. 2027 is TENTATIVE (NSE had not published its 2027 circular on 08/12/2026) - replace it with NSE's official list when it comes out.",
+"days": [
+"2026-12-25",
+"2027-01-26",
+"2027-03-10",
+"2027-03-22",
+"2027-03-26",
+"2027-04-14",
+"2027-04-15",
+"2027-04-19",
+"2027-05-17",
+"2027-06-16",
+"2027-10-29"
+]
+}

@@ -32,7 +32,7 @@ def pts(vix, r10, agap, pmove):
 def build(N, V):
     """N = [(date, open, high, low, close)] Nifty, oldest first; V = {date: VIX close}.
     -> the data for the app."""
-    rng, rows = [], []
+    rng, rows, dates_rows = [], [], []
     for i in range(1, len(N)):
         d, o, h, l, c = N[i]
         pc = N[i - 1][4]
@@ -44,6 +44,7 @@ def build(N, V):
             r10 = sum(rng[-11:-1]) / 10
             pm = abs(100 * (N[i - 1][4] / N[i - 2][4] - 1))
             rows.append((min(pts(vix, r10, abs(100 * (o - pc) / pc), pm), 5), rng[-1], 100 * (h - o) / pc, 100 * (o - l) / pc, c > o))
+            dates_rows.append(d)
     tab = []
     for k in range(6):
         g = [r for r in rows if r[0] == k]
@@ -54,6 +55,17 @@ def build(N, V):
             # % closed above the open (the last three added 7-Dec-2026, same as the desk's Vol card)
             tab.append([k, len(a), round(100 * sum(r >= BIG for r in a) / len(a)), round(a[len(a) // 2], 3),
                         md(2), md(3), round(100 * sum(r[4] for r in g) / len(g))])
+    # expiry days (8-Dec-2026): days, % big days, middle range %, middle rise / fall from the open %, % closed above the open
+    try:
+        from update_or30 import expiry_days
+        E = expiry_days([r[0] for r in N])
+        ex = [r for r, d in zip(rows, dates_rows) if d in E]
+        md = lambda j: round(sorted(r[j] for r in ex)[len(ex) // 2], 3)
+        exp = [len(ex), round(100 * sum(r[1] >= BIG for r in ex) / len(ex)), md(1), md(2), md(3),
+               round(100 * sum(r[4] for r in ex) / len(ex))] if ex else None
+    except Exception as e:
+        print("expiry stats:", e, file=sys.stderr)
+        exp = None
     last = N[-1]
     vix_last = V.get(last[0])
     if vix_last is None:                                   # VIX missing that day: the latest one before it
@@ -63,7 +75,7 @@ def build(N, V):
     return {"asof": last[0], "close": round(last[4], 2), "prev_close": round(N[-2][4], 2),
             "chg": round(last[4] - N[-2][4], 2), "vix": None if vix_last is None else round(vix_last, 2),
             "r10pct": round(r10, 4), "atr": round(r10 / 100 * last[4], 1),
-            "tab": tab, "days": len(rows), "from": FROM}
+            "tab": tab, "days": len(rows), "from": FROM, "exp": exp}
 
 
 def fetch():

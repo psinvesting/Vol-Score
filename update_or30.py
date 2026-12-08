@@ -29,6 +29,9 @@ BIG = 0.9                     # big day = day high - day low 0.9%+ of the previo
 CUTS = (0.36, 0.54)           # the OR30 size bands
 KEEP_DAYS = 5 * 365 + 1       # keep the last 5 years only
 DAYS_FILE, OUT_FILE = "or30_days.json", "or30.json"
+# Nifty weekly expiry weekday, by period (Satish, 8-Dec-2026): Thursday until 28-Aug-2025, Tuesday from 1-Sep-2025.
+# If NSE moves it again, add one line here, e.g. ("2027-04-01", 3) for Thursday (0 = Monday ... 4 = Friday).
+EXPIRY_ERAS = [("2000-01-01", 3), ("2025-09-01", 1)]
 # one kept day = [open, 09:45 high, 09:45 low, price at 09:45, day high, day low, close, side broken first, previous close]
 O, ORH, ORL, C45, DH, DL, C, FIRST, PC = range(9)
 
@@ -54,6 +57,39 @@ def day_row(B, pc):
             break
     r = lambda v: round(float(v), 2)
     return [r(B[0][1]), r(orh), r(orl), r(B[1][4]), r(max(b[2] for b in B)), r(min(b[3] for b in B)), r(B[-1][4]), first, r(pc)]
+
+
+def expiry_weekday(d):
+    wd = EXPIRY_ERAS[0][1]
+    for since, w in EXPIRY_ERAS:
+        if str(d)[:10] >= since:
+            wd = w
+    return wd
+
+
+def expiry_days(trading_dates):
+    """The expiry days among trading dates: in each week the expiry weekday, or the last trading day before it when
+    it is a holiday."""
+    from collections import defaultdict
+    weeks = defaultdict(list)
+    for d in trading_dates:
+        x = datetime.fromisoformat(str(d)[:10]).date()
+        weeks[x - timedelta(days=x.weekday())].append(x)
+    out = set()
+    for mon, days in weeks.items():
+        wd = expiry_weekday(mon + timedelta(days=4))
+        c = [x for x in days if x.weekday() <= wd]
+        if c:
+            out.add(max(c).isoformat())
+    return out
+
+
+def expiry_tables(DAYS):
+    """The direction table on expiry days only (8-Dec-2026): [pos, days, % high first, % low first, % up close,
+    move above the high %, move below the low %] for bottom / middle / top third."""
+    E = expiry_days(DAYS.keys())
+    _size, side, n = tables({d: r for d, r in DAYS.items() if d in E})
+    return side, n
 
 
 def complete(B):
@@ -130,7 +166,8 @@ def update(C15, DC, DAYS, now):
     trim(DAYS, today)
     size, side, n = tables(DAYS)
     pc_today = DC[max(x for x in dates if x < today)] if any(x < today for x in dates) else None
-    out = {"cuts": CUTS, "big": BIG, "size": size, "side": side, "days": n,
+    side_exp, n_exp = expiry_tables(DAYS)
+    out = {"cuts": CUTS, "big": BIG, "size": size, "side": side, "days": n, "side_exp": side_exp, "exp_days": n_exp,
            "from": min(DAYS) if DAYS else None, "to": max(DAYS) if DAYS else None, "today": None}
     B = C15.get(today, [])
     if now.weekday() < 5 and hm >= "09:45" and len(B) >= 2 and B[0][0] == "09:15" and B[1][0] == "09:30" and pc_today:

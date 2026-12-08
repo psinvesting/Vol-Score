@@ -74,7 +74,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .bar .hr{display:flex;align-items:center;gap:10px}
 .bar h1{white-space:nowrap}
 .ghead b{white-space:nowrap;flex:none}.ghead>span{text-align:right;margin-left:12px}
-body.snap #share,body.snap .btns,body.snap .group.fold.shut{display:none!important}   /* folded sections are left out of the picture */
+body.snap #share,body.snap .btns,body.snap .group.fold.shut,body.snap .setg{display:none!important}
+.row select{grid-column:2;grid-row:1/span 2;width:100%;font:600 17px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:right;text-align-last:right;padding:10px 12px;min-height:44px;border:1px solid light-dark(transparent,#2b2f38);border-radius:10px;background:var(--field);color:var(--ink);-webkit-appearance:none;appearance:none}   /* folded sections are left out of the picture */
 #share{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--accent);color:light-dark(#fff,#0b0c0f);font-size:14px;font-weight:700}
 #share[disabled]{opacity:.6}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top) 0 0}
@@ -232,6 +233,14 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
     <p class="foot" id="oHist">1,234 Nifty days of 15-minute data, 07/12/2021 to 07/12/2026 (the desk's last 5 years) — kept up to date by GitHub every evening. Big day = 0.9%+ between the day's high and low.</p>
   </section>
   </div>
+  <section class="group setg" id="setG">
+    <div class="ghead"><b>Settings</b></div>
+    <div class="card">
+      <div class="row"><label for="expWd">Expiry day</label>
+        <select id="expWd" class="num"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option></select>
+        <div class="hint" id="hExp">Nifty weekly expiry · a holiday moves it to the trading day before</div></div>
+    </div>
+  </section>
 </main>
 <div class="sheet" id="sheet" hidden role="dialog" aria-label="Share picture">
   <div class="sheet-in">
@@ -243,11 +252,35 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
 </div>
 
 <script>
+// ---- Expiry day (Satish, 8-Dec-2026): the weekday is chosen in Settings (Tuesday by default) and kept on this phone
+// until changed; a holiday (holidays.json beside this page) moves the expiry to the trading day before.
+window.NLX = (() => {
+  let HOL = new Set(['2026-12-25', '2027-01-26', '2027-03-10', '2027-03-22', '2027-03-26', '2027-04-14', '2027-04-15', '2027-04-19', '2027-05-17', '2027-06-16', '2027-10-29']);
+  const ist = () => new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 6e4);
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const wd = () => { let v = 2; try { v = +(localStorage.getItem('expiryWd') || 2) } catch (_) { } return v >= 1 && v <= 5 ? v : 2 };
+  const trading = d => d.getDay() > 0 && d.getDay() < 6 && !HOL.has(iso(d));
+  function expiryOf(d) {          // this week's expiry date for date d
+    const t = new Date(d); t.setDate(t.getDate() + (wd() - t.getDay()));
+    let x = new Date(t), mon = new Date(d); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    while (x >= mon && !trading(x)) x.setDate(x.getDate() - 1);
+    return x >= mon ? iso(x) : null;
+  }
+  const isExp = () => { const d = ist(); return trading(d) && expiryOf(d) === iso(d) };
+  const fire = () => document.dispatchEvent(new Event('nl-exp'));
+  fetch('holidays.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.days)) { HOL = new Set(j.days); fire() } }).catch(() => { });
+  const t12 = s => { if (!s || s.length < 16) return ''; let h = +s.slice(11, 13); const m = s.slice(14, 16), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m} ${ap}` };
+  return { isExp, expiryOf, wd, t12, iso, ist, set: v => { try { localStorage.setItem('expiryWd', String(v)) } catch (_) { } fire() } };
+})();
+</script>
+<script>
 {
 let VOL = [ // score, past days, % big days (0.9%+), middle day range %, rise above the open %, fall below the open %, % closed above the open
   // the desk's last 5 years on 07/12/2026 — replaced by data.json
   [0, 416, 26, 0.707, 0.245, 0.351, 44], [1, 273, 45, 0.84, 0.304, 0.404, 45], [2, 174, 56, 0.943, 0.364, 0.441, 52],
   [3, 140, 51, 0.918, 0.416, 0.409, 53], [4, 92, 76, 1.151, 0.426, 0.559, 52], [5, 145, 84, 1.325, 0.637, 0.668, 53]];
+// expiry days: days, % big days, middle range %, rise / fall from the open %, % closed above the open (replaced by data.json)
+let VEXP = [262, 51, 0.911, 0.281, 0.487, 41];
 const ids = ['pc', 'vix', 'atr', 'pre', 'chg'];
 const $ = id => document.getElementById(id);
 const num = id => { const v = parseFloat(String($(id).value).replace(/[, ]/g, '').replace('−', '-')); return isFinite(v) ? v : null };
@@ -292,6 +325,7 @@ function calc() {
       h += `<p>From the ${base != null ? 'pre-open (' + fmt(base) + ')' : 'open'}: typically up <b class="u">+${fmt(up)}</b>${base != null ? ' to ' + fmt(base + up) : ''} and down <b class="d">−${fmt(dn)}</b>${base != null ? ' to ' + fmt(base - dn) : ''} at some point in the day.</p>` +
         `<p><b>Direction: not known at 09:10.</b> ${co}% of past days like this closed above the open — ${Math.abs(co - 50) < 8 ? 'a coin toss' : co > 50 ? 'a slight lean up' : 'a slight lean down'}. The direction call comes at 09:45 on the OR30 tab.</p>`;
     }
+    if (VEXP && NLX.isExp()) h += `<p><b>📅 Expiry day:</b> on the last ${VEXP[0]} weekly expiry days Nifty closed <b>below</b> the open <b>${100 - VEXP[5]}%</b> of the time (other days about 50%); range about ${fmt(VEXP[2] / 100 * pc)} pts.</p>`;
     h += `<p class="s">${row[2]}% of past days like today moved 0.9% or more (about ${fmt(0.009 * pc)} pts). Score ${sc} of 7${all ? '' : ' so far'}.</p>`;
     $('vSum').innerHTML = h; $('vSum').className = 'card sumc ' + lab[1]; $('vSumG').hidden = false;
   } else { $('vBig').textContent = '–'; $('vChance').textContent = 'Enter the numbers below'; $('vChance').className = 'chip'; $('vScore').hidden = true; $('vMark').style.display = 'none'; $('vSumG').hidden = true }
@@ -299,6 +333,7 @@ function calc() {
   save();
 }
 ids.forEach(i => $(i).addEventListener('input', calc));
+document.addEventListener('nl-exp', calc);
 $('clr').addEventListener('click', () => { $('pre').value = ''; calc(); $('pre').focus() });
 calc();
 
@@ -310,8 +345,9 @@ fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
   $('pc').value = D.close; if (D.vix != null) $('vix').value = D.vix; $('atr').value = D.atr; $('chg').value = D.chg;
   if (last !== D.asof) { $('pre').value = ''; try { localStorage.setItem('niftyDayCalcAsof', D.asof) } catch (_) { } }
   if (Array.isArray(D.tab) && D.tab.length === 6) VOL = D.tab;
+  if (Array.isArray(D.exp) && D.exp.length === 6) VEXP = D.exp;
   const old = D.asof < lastSession();
-  $('auto').innerHTML = old ? `<span style="color:var(--big)">data from ${dmy(D.asof)} · updates after the close</span>` : `<span style="color:var(--ok)">auto-filled · ${dmy(D.asof)}</span>`;
+  $('auto').innerHTML = old ? `<span style="color:var(--big)">data from ${dmy(D.asof)} · updates after the close</span>` : `<span style="color:var(--ok)">auto-filled · ${D.made ? dmy(D.made.slice(0, 10)) + ' ' + NLX.t12(D.made) : dmy(D.asof)}</span>`;
   $('hist').textContent = `${(D.days || 0).toLocaleString('en-IN')} Nifty days from ${dmy(D.from)} to ${dmy(D.asof)}, the last 5 years, rebuilt automatically every evening. Expected = the middle day for that score, at PDC.`;
   calc();
 }).catch(() => { $('auto').textContent = 'offline · last numbers' });
@@ -327,6 +363,8 @@ const ids = ['opc', 'oo', 'oh', 'ol', 'op'];
 let SIZE = [[0, 470, 23, 0.641, 0.358, 30], [1, 429, 47, 0.881, 0.431, 42], [2, 335, 83, 1.239, 0.514, 45]];   // band, days, % big, day range %, beyond the 30 min %
 let SIDE = [[0, 457, 12, 86, 32, 0, 0.28], [1, 313, 51, 45, 45, 0.13, 0.12], [2, 464, 82, 17, 69, 0.248, 0]];   // pos, days, % high first, % low first, % up close, move above high %, below low %
 let CUTS = [0.36, 0.54], BIG = 0.9, ODAYS = 1234;
+// the direction table on expiry days only (the desk's last 5 years) — replaced by or30.json
+let SIDEX = [[0, 109, 6, 88, 22, 0.0, 0.33], [1, 54, 48, 50, 43, 0.138, 0.206], [2, 99, 78, 22, 65, 0.235, 0.022]];
 const num = id => { const v = parseFloat(String($(id).value).replace(/[, ]/g, '').replace('−', '-')); return isFinite(v) ? v : null };
 const fmt = v => Math.round(v).toLocaleString('en-IN');
 const dmy = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '–';
@@ -394,6 +432,13 @@ function calc() {
   $('oSum').className = 'card sumc ' + sumO[0];
   $('oSum').innerHTML = `<div class="t">${sumO[1]}</div><p>${sumO[2]}</p><p>${sumO[3]}</p>` +
     `<p>Size of the day: about <b>${fmt(Z[3] / 100 * pc)} pts</b> between the day's high and low (a <b>${kindO}</b> day; first 30 minutes ${fmt(lo)}–${fmt(hi)}, ${fmt(hi - lo)} pts).</p>` +
+    (() => { const E = NLX.isExp() && SIDEX ? SIDEX[q] : null; if (!E || !E[1]) return '';
+      const eu = E[5] / 100 * pc, ed = E[6] / 100 * pc;
+      return `<p><b>📅 Expiry day:</b> on ${E[1]} past expiry days like this, ` + (q === 2
+        ? `Nifty closed above the open <b>${E[4]}%</b> of the time (all days ${S[4]}%)${eu >= 1 ? `; typical move above ${fmt(hi)}: +${fmt(eu)} pts → ${fmt(hi + eu)}` : ''}.`
+        : q === 0
+        ? `Nifty closed below the open <b>${100 - E[4]}%</b> of the time (all days ${100 - S[4]}%)${ed >= 1 ? `; typical move below ${fmt(lo)}: −${fmt(ed)} pts → ${fmt(lo - ed)}` : ''}.`
+        : `closed above the open ${E[4]}%, broke the high first ${E[2]}%, the low first ${E[3]}% — still no clear side.`) + `</p>` })() +
     `<p class="s">Based on ${ODAYS.toLocaleString('en-IN')} past days of 15-minute data. ${Z[2]}% of days with a first 30 minutes like this had a range of 0.9% or more.</p>`;
   $('oSumG').hidden = false;
   const row = (k, sub, v, vs, cls, t) => `<div class="row lv ${t || ''}"><div class="k">${k}<small>${sub}</small></div><div class="v ${cls || ''}">${v}<small>${vs}</small></div></div>`;
@@ -408,19 +453,20 @@ function calc() {
     row('Size of the day', `day high − day low, either way · ${BAND()[b]} band`, `${fmt(Z[3] / 100 * pc)} pts`, `${Z[3].toFixed(2)}% · ${Z[2]}% big days`, '', 't-sz');
 }
 ids.forEach(i => $(i).addEventListener('input', calc));
+document.addEventListener('nl-exp', calc);
 $('oclr').addEventListener('click', () => { ['oo', 'oh', 'ol', 'op'].forEach(i => $(i).value = ''); calc(); $('oo').focus() });
 calc();
 
 // ---- or30.json beside this page (GitHub, from Yahoo): history tables always; today's numbers once 09:45 has passed
 fetch('or30.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
   if (!D) { $('oAuto').textContent = 'manual entry'; return }
-  if (Array.isArray(D.size) && D.size.length === 3 && D.days) { SIZE = D.size; SIDE = D.side; CUTS = D.cuts || CUTS; BIG = D.big || BIG; ODAYS = D.days;
+  if (Array.isArray(D.size) && D.size.length === 3 && D.days) { SIZE = D.size; SIDE = D.side; CUTS = D.cuts || CUTS; BIG = D.big || BIG; ODAYS = D.days; if (Array.isArray(D.side_exp) && D.side_exp.length === 3) SIDEX = D.side_exp;
     $('oHist').textContent = `${D.days} Nifty days of 15-minute data from Yahoo, ${dmy(D.from)} to ${dmy(D.to)} — adds each new day every evening and keeps the last 5 years. Big day = ${BIG}%+ between the day's high and low.` }
   const T = D.today, today = iso(ist());
   if (T && T.date === today) {
     let last = null; try { last = localStorage.getItem('or30Filled') } catch (_) { }
     if (last !== today) { $('opc').value = T.pc; $('oo').value = T.o; $('oh').value = T.orh; $('ol').value = T.orl; $('op').value = T.p945; try { localStorage.setItem('or30Filled', today) } catch (_) { } }
-    $('oAuto').innerHTML = `<span style="color:var(--ok)">auto-filled · ${dmy(today)} 09:45</span>`;
+    $('oAuto').innerHTML = `<span style="color:var(--ok)">auto-filled · ${dmy(today)} ${D.made && D.made.slice(0, 10) === today ? NLX.t12(D.made) : '9:45 AM'}</span>`;
   } else {
     const n = ist(), mins = n.getHours() * 60 + n.getMinutes(), wk = n.getDay() > 0 && n.getDay() < 6;
     $('oAuto').textContent = wk && mins >= 585 && mins < 960 ? 'today not in yet · type it in or pull to refresh' : 'fills after 09:45 on trading days';
@@ -432,6 +478,14 @@ fetch('or30.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
 // PDC: the Vol page's PDC (from data.json) unless today's OR30 numbers came in
 setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem('or30Filled') !== iso(ist()))) { $('opc').value = $('pc').value; calc() } }, 1500);
 }
+</script>
+<script>
+// ---- Settings: expiry weekday (Tuesday by default, kept until changed)
+{ const el = document.getElementById('expWd'), h = document.getElementById('hExp');
+  const show = () => { const e = NLX.expiryOf(NLX.ist()); h.textContent = `This week's expiry: ${e ? e.slice(8, 10) + '/' + e.slice(5, 7) + '/' + e.slice(0, 4) : '–'}${NLX.isExp() ? ' (today)' : ''} · a holiday moves it to the trading day before` };
+  el.value = String(NLX.wd()); show();
+  el.addEventListener('change', () => { NLX.set(+el.value); show() });
+  document.addEventListener('nl-exp', show); }
 </script>
 <script src="screenshot.js"></script>
 <script>
