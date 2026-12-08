@@ -1,3 +1,3 @@
 {
-"2026-12-08":{"or30":{"call":"UP","open":25883.3,"orh":25973.1,"orl":25876.4,"p945":25969.4,"pc":25921.2,"co":68,"hf":82,"lf":17,"n":464,"exp_pts":228.4,"p_big":46,"up_target":26037.38,"dn_target":null,"is_exp":true,"exp_co":65,"exp_n":99,"at":"10:46"},"vol":{"score":2,"pc":25921.2,"open":25883.3,"gap":-0.146,"p_big":58,"exp_pts":246.3,"exp_pct":0.95,"at":"10:46","is_exp":true,"gap_src":"09:15 open"}}
+"2026-12-08":{"or30":{"call":"UP","open":25883.3,"orh":25973.1,"orl":25876.4,"p945":25969.4,"pc":25921.2,"co":68,"hf":82,"lf":17,"n":464,"exp_pts":228.4,"p_big":46,"up_target":26037.38,"dn_target":null,"is_exp":true,"exp_co":65,"exp_n":99,"at":"10:46"},"vol":{"score":2,"pc":25921.2,"open":25883.3,"gap":-0.146,"p_big":58,"exp_pts":246.3,"exp_pct":0.95,"at":"10:46","is_exp":true,"gap_src":"09:15 open","up_lvl":25986.73,"dn_lvl":25767.43}}
 }
