@@ -126,6 +126,10 @@ def main():
             v = vol_call(D, T)
             if v:
                 e["vol"] = dict(v, at=hm, is_exp=exp, gap_src="09:15 open")
+        elif "vol" in e and e["vol"].get("up_lvl") is None and D.get("asof", "") < today and D.get("tab"):
+            v = vol_call(D, T)                                # a call saved before the levels were added (8-Dec-2026)
+            if v and v.get("score") == e["vol"].get("score"):
+                e["vol"].update(up_lvl=v.get("up_lvl"), dn_lvl=v.get("dn_lvl"))
     # ---- outcomes (after the close; final from the evening runs on)
     todo = [d for d, e in L.items() if not (e.get("out") or {}).get("final") and (d < today or hm >= "15:45")]
     if todo:
