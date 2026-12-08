@@ -66,7 +66,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .lgd:first-child{border-top:0}
 .lgd .d{font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:3px}
 .lgd .d small{font-weight:500;color:var(--mute);font-size:12.5px;margin-left:6px}
-.lgd .k{color:var(--mute);display:inline-block;min-width:52px}
+.lgd .k{display:inline-block;min-width:92px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.lgd .k.v{color:var(--norm)}.lgd .k.o{color:var(--ok)}
+.tiles.two{grid-template-columns:1fr 1fr}
+.tile .tg{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.8}
+.tile .big{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15}
+.sumc.vol{--sumc:var(--norm)}.sumc.or{--sumc:var(--ok)}
+.sumc .tg{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
 .ok{color:var(--ok);font-weight:800}.no{color:var(--big);font-weight:800}
 .sumc{padding:14px 16px;display:flex;flex-direction:column;gap:9px;border-left:4px solid var(--sumc,var(--accent))}
 .sumc.up{--sumc:var(--ok)}.sumc.dn{--sumc:var(--big)}.sumc.calm{--sumc:var(--calm)}.sumc.norm{--sumc:var(--norm)}.sumc.big{--sumc:var(--big)}
@@ -246,19 +252,20 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
   <div id="pgLog" hidden>
   <nav class="per" id="lgPer"><button type="button" data-n="20">20 days</button><button type="button" data-n="60">60 days</button><button type="button" data-n="250">1 year</button><button type="button" data-n="1000000000">5 years</button></nav>
   <section class="hero">
-    <div class="lab" id="lgLab">Direction calls (OR30, 09:45) that came true</div>
-    <div class="dir" id="lgBig">–</div>
-    <div class="tiles" id="lgTiles"></div>
+    <div class="lab" id="lgLab">How the calls turned out</div>
+    <div class="tiles two" id="lgTiles"><div class="tile wide"><span>Loading…</span></div></div>
   </section>
-  <section class="group"><div class="card sumc" id="lgSum"></div></section>
+  <section class="group"><div class="card sumc vol" id="lgSumV"></div></section>
+  <section class="group"><div class="card sumc or" id="lgSumO"></div></section>
+  <p class="foot" id="lgX"></p>
   <section class="group">
     <div class="ghead"><b>Day by day</b><span>📅 expiry day</span></div>
     <div class="card" id="lgDays"></div>
   </section>
   <section class="group fold shut" data-k="lgnum">
     <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Show the numbers</b><span id="lgSpan"></span></div>
-    <div class="card"><table aria-label="Hit rates"><thead><tr><th>Period</th><th>Direction</th><th>Target</th><th>Size ±25</th></tr></thead><tbody id="lgRates"></tbody></table></div>
-    <p class="foot">Direction = UP / DOWN days that closed on that side of the open (WAIT days not counted). Target = the upside / downside target was reached. Size ±25 = the day's range came within 25 pts of the Vol estimate. Saved by GitHub every trading day and kept for 5 years; Vol's gap uses the 09:15 open, as Yahoo has no pre-open price.</p>
+    <div class="card"><table aria-label="Hit rates"><thead><tr><th>Period</th><th>Vol day type</th><th>OR30 direction</th><th>OR30 target</th></tr></thead><tbody id="lgRates"></tbody></table></div>
+    <p class="foot">Vol day type = BIG days that moved 0.9%+ and QUIET days that stayed smaller (NORMAL not counted). OR30 direction = UP / DOWN days that closed on that side of the open (WAIT not counted). OR30 target = the upside / downside target was reached. Saved by GitHub every trading day and kept for 5 years; Vol's gap uses the 09:15 open, as Yahoo has no pre-open price.</p>
   </section>
   </div>
   <section class="group setg fold shut" id="setG" data-k="set">
@@ -532,34 +539,44 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
     document.querySelectorAll('#lgPer button').forEach(b => b.classList.toggle('on', +b.dataset.n === N));
     const days = L ? Object.keys(L).sort().reverse() : [], done = days.filter(d => L[d].out);
     const a = done.slice(0, N).map(d => L[d]);
+    // Vol 09:10 — its own call: BIG (70%+ chance) / NORMAL / QUIET (under 45%); BIG is right on a 0.9%+ day, QUIET on a smaller one
+    const vtype = v => v.p_big >= 70 ? 'BIG' : v.p_big >= 45 ? 'NORMAL' : 'QUIET';
+    const vok = e => e.vol && e.out.vol ? (vtype(e.vol) === 'BIG' ? e.out.vol.big : vtype(e.vol) === 'QUIET' ? !e.out.vol.big : null) : null;
     const dir = e => e.or30 && e.out.or30 && e.or30.call !== 'WAIT' ? e.out.or30.right : null;
     const tgt = e => e.or30 && e.out.or30 ? (e.or30.call === 'UP' ? e.out.or30.up_hit : e.or30.call === 'DOWN' ? e.out.or30.dn_hit : null) : null;
     const siz = e => e.out.vol ? e.out.vol.within25 : null;
-    const D = cnt(a, dir), T = cnt(a, tgt), V = cnt(a, siz);
+    const isx = e => (e.vol && e.vol.is_exp) || (e.or30 && e.or30.is_exp);
+    const VT = cnt(a, vok), VB = cnt(a, e => e.vol && vtype(e.vol) === 'BIG' ? vok(e) : null), VQ = cnt(a, e => e.vol && vtype(e.vol) === 'QUIET' ? vok(e) : null), VS = cnt(a, siz);
+    const VU = cnt(a, e => e.out.vol ? e.out.vol.up_hit : null), VD = cnt(a, e => e.out.vol ? e.out.vol.dn_hit : null);
+    const OD = cnt(a, dir), OT = cnt(a, tgt);
     const U = cnt(a, e => e.or30 && e.or30.call === 'UP' ? dir(e) : null), W = cnt(a, e => e.or30 && e.or30.call === 'DOWN' ? dir(e) : null);
     const vm = a.filter(e => e.out.vol && isFinite(e.out.vol.err)), miss = vm.length ? Math.round(vm.reduce((s, e) => s + Math.abs(e.out.vol.err), 0) / vm.length) : null;
-    $('lgBig').innerHTML = D.n ? `${D.k} of ${D.n}<small>days right · ${pc(D)}</small>` : '–';
-    $('lgTiles').innerHTML = `<div class="tile"><b>${pc(D)}</b><span>direction right</span></div><div class="tile"><b>${pc(T)}</b><span>target reached</span></div><div class="tile"><b>${miss == null ? '–' : miss}</b><span>pts off on day size (avg)</span></div>`;
-    $('lgSum').innerHTML = !a.length
-      ? `<div class="t">Nothing checked yet</div><p>The app's calls are saved every trading day after 09:45 and checked after the close. The first results appear this evening.</p>`
-      : `<div class="t">Over the last ${a.length} trading day${a.length === 1 ? '' : 's'}</div>` +
-        `<p><b>Direction (OR30):</b> right on ${ofs(D)}. UP calls ${U.k} of ${U.n}, DOWN calls ${W.k} of ${W.n}.</p>` +
-        `<p><b>Targets:</b> reached on ${ofs(T)}.</p>` +
-        `<p><b>Size of the day (Vol):</b> within 25 pts of the estimate on ${ofs(V)}${miss != null ? `; on average it was off by <b>${miss} pts</b>` : ''}.</p>` +
-        `<p class="s">WAIT days are not counted as right or wrong. ✓ came true · ✗ did not.</p>`;
+    const ax = a.filter(isx), XD = cnt(ax, dir), XV = cnt(ax, vok);
+    const kof = c => c.n ? `${c.k} of ${c.n}` : '–';
+    $('lgLab').textContent = a.length ? `How the calls turned out · last ${a.length} trading day${a.length === 1 ? '' : 's'}` : 'How the calls turned out';
+    $('lgTiles').innerHTML = `<div class="tile"><span class="tg">Vol · 09:10</span><b class="big">${kof(VT)}</b><span>day type right${VT.n ? ' · ' + pc(VT) : ''}</span></div>` +
+      `<div class="tile"><span class="tg">OR30 · 09:45</span><b class="big">${kof(OD)}</b><span>direction right${OD.n ? ' · ' + pc(OD) : ''}</span></div>`;
+    $('lgSumV').innerHTML = !a.length ? `<div class="tg">Vol · 09:10 · size of the day</div><p>Nothing checked yet — the first results appear this evening.</p>`
+      : `<div class="tg">Vol · 09:10 · size of the day</div><div class="t">Day type right on ${ofs(VT)}</div>` +
+        `<p>When Vol said <b>BIG</b>, the day moved 0.9% or more on ${VB.k} of ${VB.n}. When it said <b>QUIET</b>, the day stayed smaller on ${VQ.k} of ${VQ.n}. NORMAL days are not judged.</p>` +
+        `<p><b>Levels from the open:</b> the up level (open + typical rise) was reached on <b>${VU.k} of ${VU.n}</b>; the down level (open − typical fall) on <b>${VD.k} of ${VD.n}</b>.</p>` +
+        `<p>Exact size: within 25 pts of the estimate on ${VS.k} of ${VS.n}${miss != null ? `; on average off by <b>${miss} pts</b>` : ''}.</p>`;
+    $('lgSumO').innerHTML = !a.length ? `<div class="tg">OR30 · 09:45 · direction</div><p>Nothing checked yet — the first results appear this evening.</p>`
+      : `<div class="tg">OR30 · 09:45 · direction</div><div class="t">Direction right on ${ofs(OD)}</div>` +
+        `<p>▲ UP calls right ${U.k} of ${U.n} · ▼ DOWN calls right ${W.k} of ${W.n}. WAIT days are not judged.</p><p>Targets reached on ${OT.k} of ${OT.n}.</p>`;
+    $('lgX').textContent = ax.length ? `📅 On the ${ax.length} expiry day${ax.length === 1 ? '' : 's'}: OR30 direction right ${kof(XD)} · Vol day type right ${kof(XV)}.` : '';
     const callW = w => w.call === 'UP' ? '<b class="gup">▲ UP</b>' : w.call === 'DOWN' ? '<b class="gdn">▼ DOWN</b>' : '<b>◆ WAIT</b>';
     $('lgDays').innerHTML = days.length ? days.slice(0, Math.min(N, 60)).map(d => { const e = L[d], o = e.out || {}, v = e.vol, w = e.or30;
       const t = w && (w.call === 'UP' ? w.up_target : w.call === 'DOWN' ? w.dn_target : null);
-      const said = [w ? callW(w) + (t ? ' · target ' + f0(t) : '') : '', v ? 'size ~' + f0(v.exp_pts) + ' pts' : ''].filter(Boolean).join(' · ') || '–';
-      const got = o.c == null ? '<span class="mu2">after the close</span>'
-        : [`closed ${f0(o.c)} (${o.c >= o.o ? '<b class="gup">up</b>' : '<b class="gdn">down</b>'} ${f0(Math.abs(o.c - o.o))})${w && o.or30 ? yes(o.or30.right) : ''}`,
-           t && o.or30 ? 'target' + yes(w.call === 'UP' ? o.or30.up_hit : o.or30.dn_hit) : '',
-           o.vol ? 'size ' + f0(o.vol.rng_pts) + yes(o.vol.within25) : ''].filter(Boolean).join(' · ') + (o.final ? '' : ' <span class="mu2">(so far)</span>');
-      return `<div class="lgd"><div class="d">${dmy(d)}${(v && v.is_exp) || (w && w.is_exp) ? ' 📅' : ''}</div><div><span class="k">Said</span>${said}</div><div><span class="k">Result</span>${got}</div></div>` }).join('')
+      const lv = v ? `said <b>${vtype(v)}</b> (~${f0(v.exp_pts)} pts)${v.up_lvl ? ', up to ' + f0(v.up_lvl) : ''}${v.dn_lvl ? ', down to ' + f0(v.dn_lvl) : ''} → ` +
+        (o.vol ? `moved <b>${f0(o.vol.rng_pts)}</b> pts${yes(vok(e))}${o.vol.up_hit != null ? ' · up level' + yes(o.vol.up_hit) : ''}${o.vol.dn_hit != null ? ' · down level' + yes(o.vol.dn_hit) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
+      const lo = w ? `said ${callW(w)}${t ? ', target ' + f0(t) : ''} → ` + (o.or30 ? `closed ${o.c >= o.o ? '<b class="gup">up</b>' : '<b class="gdn">down</b>'} ${f0(Math.abs(o.c - o.o))}${yes(o.or30.right)}${t ? ' · target' + yes(w.call === 'UP' ? o.or30.up_hit : o.or30.dn_hit) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
+      return `<div class="lgd"><div class="d">${dmy(d)}${isx(e) ? ' 📅' : ''}${o.c != null ? `<small>close ${f0(o.c)}${o.final ? '' : ' (so far)'}</small>` : ''}</div>` +
+        `<div><span class="k v">Vol 09:10</span>${lv}</div><div><span class="k o">OR30 09:45</span>${lo}</div></div>` }).join('')
       : '<div class="lgd"><span class="mu2">No days yet</span></div>';
     $('lgSpan').textContent = days.length ? dmy(days[days.length - 1]) + ' – ' + dmy(days[0]) : '';
     $('lgRates').innerHTML = [['20 days', 20], ['60 days', 60], ['1 year', 250], ['5 years', 1e9]].map(([l, n]) => { const b = done.slice(0, n).map(d => L[d]);
-      return `<tr><td>${l} <span class="mu2">${b.length}d</span></td><td>${pc(cnt(b, dir))}</td><td>${pc(cnt(b, tgt))}</td><td>${pc(cnt(b, siz))}</td></tr>` }).join('');
+      return `<tr><td>${l} <span class="mu2">${b.length}d</span></td><td>${pc(cnt(b, vok))}</td><td>${pc(cnt(b, dir))}</td><td>${pc(cnt(b, tgt))}</td></tr>` }).join('');
   }
   document.querySelectorAll('#lgPer button').forEach(b => b.onclick = () => { N = +b.dataset.n; try { localStorage.setItem('logN', String(N)) } catch (_) { } paint() });
   fetch('pred_log.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { L = j || {}; paint() }).catch(() => { L = {}; paint() });

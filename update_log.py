@@ -58,8 +58,11 @@ def vol_call(D, T):
     row = next((r for r in D.get("tab") or [] if r[0] == min(sc, 5)), None)
     if not row:
         return None
+    up = row[4] / 100 * pc if len(row) > 5 and row[4] else None      # typical rise / fall from the open
+    dn = row[5] / 100 * pc if len(row) > 5 and row[5] else None
     return {"score": sc, "pc": pc, "open": o, "gap": round(100 * (o - pc) / pc, 3), "p_big": row[2],
-            "exp_pts": round(row[3] / 100 * pc, 1), "exp_pct": row[3]}
+            "exp_pts": round(row[3] / 100 * pc, 1), "exp_pct": row[3],
+            "up_lvl": round(o + up, 2) if up else None, "dn_lvl": round(o - dn, 2) if dn else None}
 
 
 def or30_call(O, T, exp):
@@ -87,7 +90,8 @@ def outcome(e, bar, first, final):
     if v:
         rp = h - l
         out["vol"] = {"rng_pts": round(rp, 1), "big": 100 * rp / v["pc"] >= BIG, "err": round(rp - v["exp_pts"], 1),
-                      "within25": abs(rp - v["exp_pts"]) <= 25}
+                      "within25": abs(rp - v["exp_pts"]) <= 25,
+                      "up_hit": (h >= v["up_lvl"]) if v.get("up_lvl") else None, "dn_hit": (l <= v["dn_lvl"]) if v.get("dn_lvl") else None}
     w = e.get("or30")
     if w:
         call = w["call"]
