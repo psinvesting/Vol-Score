@@ -568,7 +568,7 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
     const callW = w => w.call === 'UP' ? '<b class="gup">▲ UP</b>' : w.call === 'DOWN' ? '<b class="gdn">▼ DOWN</b>' : '<b>◆ WAIT</b>';
     $('lgDays').innerHTML = days.length ? days.slice(0, Math.min(N, 60)).map(d => { const e = L[d], o = e.out || {}, v = e.vol, w = e.or30;
       const t = w && (w.call === 'UP' ? w.up_target : w.call === 'DOWN' ? w.dn_target : null);
-      const lv = v ? `said <b>${vtype(v)}</b> (~${f0(v.exp_pts)} pts)${v.up_lvl ? ', up to ' + f0(v.up_lvl) : ''}${v.dn_lvl ? ', down to ' + f0(v.dn_lvl) : ''} → ` +
+      const lv = v ? `said <b>${vtype(v)}</b> (~${f0(v.exp_pts)} pts)${v.up_lvl ? `, up <b class="gup">+${f0(v.up_lvl - v.open)}</b> to ${f0(v.up_lvl)}` : ''}${v.dn_lvl ? `, down <b class="gdn">−${f0(v.open - v.dn_lvl)}</b> to ${f0(v.dn_lvl)}` : ''} → ` +
         (o.vol ? `moved <b>${f0(o.vol.rng_pts)}</b> pts${yes(vok(e))}${o.vol.up_hit != null ? ' · up level' + yes(o.vol.up_hit) : ''}${o.vol.dn_hit != null ? ' · down level' + yes(o.vol.dn_hit) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
       const lo = w ? `said ${callW(w)}${t ? ', target ' + f0(t) : ''} → ` + (o.or30 ? `closed ${o.c >= o.o ? '<b class="gup">up</b>' : '<b class="gdn">down</b>'} ${f0(Math.abs(o.c - o.o))}${yes(o.or30.right)}${t ? ' · target' + yes(w.call === 'UP' ? o.or30.up_hit : o.or30.dn_hit) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
       return `<div class="lgd"><div class="d">${dmy(d)}${isx(e) ? ' 📅' : ''}${o.c != null ? `<small>close ${f0(o.c)}${o.final ? '' : ' (so far)'}</small>` : ''}</div>` +
