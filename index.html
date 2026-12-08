@@ -23,7 +23,7 @@
   --bg:light-dark(#f2f3f6,#0b0c0f);--card:light-dark(#ffffff,#15171c);--ink:light-dark(#0f1420,#eef0f4);
   --mute:light-dark(#5f6673,#a3a9b5);--line:light-dark(#e5e7eb,#23262d);--field:light-dark(#f2f3f6,#1d2027);
   --navy:#0b2545;--navy2:#13315c;--big:light-dark(#d93b40,#f87171);--norm:light-dark(#e0950f,#fbbf24);--calm:light-dark(#2f86ef,#60a5fa);
-  --ok:light-dark(#0f7b3f,#34d399);--accent:light-dark(#2f86ef,#7ab4ff)}
+  --ok:light-dark(#0f7b3f,#34d399);--accent:light-dark(#2f86ef,#7ab4ff);--neon:#39ff14}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -76,7 +76,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .ghead b{white-space:nowrap;flex:none}.ghead>span{text-align:right;margin-left:12px}
 body.snap #share,body.snap .btns,body.snap .group.fold.shut,body.snap .setg{display:none!important}
 .row select{grid-column:2;grid-row:1/span 2;width:100%;font:600 17px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:right;text-align-last:right;padding:10px 12px;min-height:44px;border:1px solid light-dark(transparent,#2b2f38);border-radius:10px;background:var(--field);color:var(--ink);-webkit-appearance:none;appearance:none}   /* folded sections are left out of the picture */
-#share{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--accent);color:light-dark(#fff,#0b0c0f);font-size:14px;font-weight:700}
+#share{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--neon);color:#06210a;font-size:14px;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--neon) 55%,transparent)}
 #share[disabled]{opacity:.6}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top) 0 0}
 .sheet[hidden]{display:none}
@@ -85,13 +85,13 @@ body.snap #share,body.snap .btns,body.snap .group.fold.shut,body.snap .setg{disp
 .sheet-h b{font-size:17px}
 .sheet-img{overflow:auto;border-radius:12px;border:1px solid var(--line);background:var(--card);flex:1;min-height:0}
 .sheet-img img{width:100%;display:block}
-.go{background:var(--accent);color:light-dark(#fff,#0b0c0f);font-size:16px;font-weight:700;min-height:48px;border-radius:12px}
+.go{background:var(--neon);color:#06210a;font-size:16px;font-weight:700;min-height:48px;border-radius:12px}
 #shNote{margin:0;text-align:center}
 /* 7-Dec-2026: cleaner, easier to read — mainly dark mode */
 .bar h1{font-size:28px}
 .seg{background:light-dark(#e3e5ea,#15171c);border:1px solid light-dark(transparent,#23262d);border-radius:12px;padding:3px}
 .seg button{color:var(--mute);font-size:14.5px}
-.seg button[aria-selected=true]{background:var(--accent);color:light-dark(#fff,#0b0c0f);font-weight:700;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent)}
+.seg button[aria-selected=true]{background:var(--neon);color:#06210a;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--neon) 55%,transparent)}
 .seg button[aria-selected=false]:active{background:light-dark(#d6d9df,#20232b)}
 .seg button[aria-selected=true]::before{content:"● ";font-size:9px;vertical-align:2px}
 .hero{border:1px solid transparent}
@@ -233,8 +233,8 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
     <p class="foot" id="oHist">1,234 Nifty days of 15-minute data, 07/12/2021 to 07/12/2026 (the desk's last 5 years) — kept up to date by GitHub every evening. Big day = 0.9%+ between the day's high and low.</p>
   </section>
   </div>
-  <section class="group setg" id="setG">
-    <div class="ghead"><b>Settings</b></div>
+  <section class="group setg fold shut" id="setG" data-k="set">
+    <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Settings</b><span id="setSum"></span></div>
     <div class="card">
       <div class="row"><label for="expWd">Expiry day</label>
         <select id="expWd" class="num"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option></select>
@@ -347,7 +347,7 @@ fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
   if (Array.isArray(D.tab) && D.tab.length === 6) VOL = D.tab;
   if (Array.isArray(D.exp) && D.exp.length === 6) VEXP = D.exp;
   const old = D.asof < lastSession();
-  $('auto').innerHTML = old ? `<span style="color:var(--big)">data from ${dmy(D.asof)} · updates after the close</span>` : `<span style="color:var(--ok)">auto-filled · ${D.made ? dmy(D.made.slice(0, 10)) + ' ' + NLX.t12(D.made) : dmy(D.asof)}</span>`;
+  $('auto').innerHTML = old ? `<span style="color:var(--big)">${D.made ? dmy(D.made.slice(0, 10)) + ' ' + NLX.t12(D.made) : dmy(D.asof)}</span>` : `<span style="color:var(--ok)">${D.made ? dmy(D.made.slice(0, 10)) + ' ' + NLX.t12(D.made) : dmy(D.asof)}</span>`;
   $('hist').textContent = `${(D.days || 0).toLocaleString('en-IN')} Nifty days from ${dmy(D.from)} to ${dmy(D.asof)}, the last 5 years, rebuilt automatically every evening. Expected = the middle day for that score, at PDC.`;
   calc();
 }).catch(() => { $('auto').textContent = 'offline · last numbers' });
@@ -466,7 +466,7 @@ fetch('or30.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
   if (T && T.date === today) {
     let last = null; try { last = localStorage.getItem('or30Filled') } catch (_) { }
     if (last !== today) { $('opc').value = T.pc; $('oo').value = T.o; $('oh').value = T.orh; $('ol').value = T.orl; $('op').value = T.p945; try { localStorage.setItem('or30Filled', today) } catch (_) { } }
-    $('oAuto').innerHTML = `<span style="color:var(--ok)">auto-filled · ${dmy(today)} ${D.made && D.made.slice(0, 10) === today ? NLX.t12(D.made) : '9:45 AM'}</span>`;
+    $('oAuto').innerHTML = `<span style="color:var(--ok)">${dmy(today)} ${D.made && D.made.slice(0, 10) === today ? NLX.t12(D.made) : '9:45 AM'}</span>`;
   } else {
     const n = ist(), mins = n.getHours() * 60 + n.getMinutes(), wk = n.getDay() > 0 && n.getDay() < 6;
     $('oAuto').textContent = wk && mins >= 585 && mins < 960 ? 'today not in yet · type it in or pull to refresh' : 'fills after 09:45 on trading days';
@@ -482,7 +482,7 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
 <script>
 // ---- Settings: expiry weekday (Tuesday by default, kept until changed)
 { const el = document.getElementById('expWd'), h = document.getElementById('hExp');
-  const show = () => { const e = NLX.expiryOf(NLX.ist()); h.textContent = `This week's expiry: ${e ? e.slice(8, 10) + '/' + e.slice(5, 7) + '/' + e.slice(0, 4) : '–'}${NLX.isExp() ? ' (today)' : ''} · a holiday moves it to the trading day before` };
+  const show = () => { const e = NLX.expiryOf(NLX.ist()); document.getElementById('setSum').textContent = 'Expiry ' + el.options[el.selectedIndex].text; h.textContent = `This week's expiry: ${e ? e.slice(8, 10) + '/' + e.slice(5, 7) + '/' + e.slice(0, 4) : '–'}${NLX.isExp() ? ' (today)' : ''} · a holiday moves it to the trading day before` };
   el.value = String(NLX.wd()); show();
   el.addEventListener('change', () => { NLX.set(+el.value); show() });
   document.addEventListener('nl-exp', show); }
