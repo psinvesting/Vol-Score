@@ -216,6 +216,12 @@ if __name__ == "__main__":
         print(f"OR30 not updated: {e}", file=sys.stderr)
         sys.exit(0)
     save(DAYS, DAYS_FILE)
+    try:                                              # today's numbers sent by the desk at 09:45 (Zerodha) are kept (9-Dec-2026)
+        old = json.load(open(OUT_FILE, encoding="utf-8")).get("today") or {}
+        if old.get("src") == "desk" and old.get("date") == now.date().isoformat():
+            out["today"] = old
+    except Exception:
+        pass
     out["made"] = now.strftime("%Y-%m-%d %H:%M")
     json.dump(out, open(OUT_FILE, "w", encoding="utf-8"), separators=(",", ":"))
     print("or30.json:", out["days"], "days", out["from"], "->", out["to"], "today:", out["today"])
