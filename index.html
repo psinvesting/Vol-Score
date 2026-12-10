@@ -265,7 +265,7 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
   <section class="group fold shut" data-k="lgnum">
     <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Show the numbers</b><span id="lgSpan"></span></div>
     <div class="card"><table aria-label="Hit rates"><thead><tr><th>Period</th><th>Vol day type</th><th>Vol target</th><th>OR30 direction</th><th>OR30 target</th></tr></thead><tbody id="lgRates"></tbody></table></div>
-    <p class="foot">Vol day type = BIG days that moved 0.9%+ and QUIET days that stayed smaller (NORMAL not counted). OR30 direction = UP / DOWN days that closed on that side of the open (WAIT not counted). Vol target / OR30 target = EITHER level reached (up or down), within ¼ of the expected size (Vol) or of the 09:15–09:45 range (OR30); every day is judged. Saved by GitHub every trading day and kept for 5 years; Vol uses the desk's 09:10 pre-open when the desk sent it, otherwise the 09:15 open (Yahoo has no pre-open price).</p>
+    <p class="foot">Vol day type = BIG days that moved 0.9%+ and QUIET days that stayed smaller (NORMAL not counted). OR30 direction = UP / DOWN days that closed on that side of the open (WAIT not counted). Vol target / OR30 target = EITHER level reached (up or down), within ⅛ of the expected size (Vol) or of the 09:15–09:45 range (OR30); every day is judged. Saved by GitHub every trading day and kept for 5 years; Vol uses the desk's 09:10 pre-open when the desk sent it, otherwise the 09:15 open (Yahoo has no pre-open price).</p>
   </section>
   </div>
   <section class="group setg fold shut" id="setG" data-k="set">
@@ -557,7 +557,7 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
     const vtype = v => v.p_big >= 70 ? 'BIG' : v.p_big >= 45 ? 'NORMAL' : 'QUIET';
     const vok = e => e.vol && e.out.vol ? (vtype(e.vol) === 'BIG' ? e.out.vol.big : vtype(e.vol) === 'QUIET' ? !e.out.vol.big : null) : null;
     const dir = e => e.or30 && e.out.or30 && e.or30.call !== 'WAIT' ? e.out.or30.right : null;
-    // hit rule (10-Dec-2026): EITHER level / target reached, within 1/4 of the range (Vol: expected size; OR30: 09:15-09:45 range); every day judged
+    // hit rule (10-Dec-2026): EITHER level / target reached, within 1/8 of the range (Vol: expected size; OR30: 09:15-09:45 range); every day judged
     const eith = x => x ? (x.hit !== undefined ? x.hit : (x.up_hit == null && x.dn_hit == null ? null : !!(x.up_hit || x.dn_hit))) : null;
     const tgt = e => e.or30 && e.out.or30 ? eith(e.out.or30) : null;
     const vhit = e => e.vol && e.out.vol ? eith(e.out.vol) : null;
@@ -578,11 +578,11 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
     $('lgSumV').innerHTML = !a.length ? `<div class="tg">Vol · 09:10 · size of the day</div><p>Nothing checked yet — the first results appear this evening.</p>`
       : `<div class="tg">Vol · 09:10 · size of the day</div><div class="t">Day type right on ${ofs(VT)}</div>` +
         `<p>When Vol said <b>BIG</b>, the day moved 0.9% or more on ${VB.k} of ${VB.n}. When it said <b>QUIET</b>, the day stayed smaller on ${VQ.k} of ${VQ.n}. NORMAL days are not judged.</p>` +
-        `<p><b>Levels — target hit on ${VH.k} of ${VH.n}</b> days (either the up or the down level, within ¼ of the expected size). BIG ${kof(VHt('BIG'))} · NORMAL ${kof(VHt('NORMAL'))} · QUIET ${kof(VHt('QUIET'))}. Up level ${VU.k} of ${VU.n}, down level ${VD.k} of ${VD.n}.</p>` +
+        `<p><b>Levels — target hit on ${VH.k} of ${VH.n}</b> days (either the up or the down level, within ⅛ of the expected size). BIG ${kof(VHt('BIG'))} · NORMAL ${kof(VHt('NORMAL'))} · QUIET ${kof(VHt('QUIET'))}. Up level ${VU.k} of ${VU.n}, down level ${VD.k} of ${VD.n}.</p>` +
         `<p>Exact size: within 25 pts of the estimate on ${VS.k} of ${VS.n}${miss != null ? `; on average off by <b>${miss} pts</b>` : ''}.</p>`;
     $('lgSumO').innerHTML = !a.length ? `<div class="tg">OR30 · 09:45 · direction</div><p>Nothing checked yet — the first results appear this evening.</p>`
       : `<div class="tg">OR30 · 09:45 · direction</div><div class="t">Direction right on ${ofs(OD)}</div>` +
-        `<p>▲ UP calls right ${U.k} of ${U.n} · ▼ DOWN calls right ${W.k} of ${W.n}. WAIT days are not judged.</p><p><b>Target hit on ${OT.k} of ${OT.n}</b> days (either target, within ¼ of the 09:15–09:45 range): ▲ UP ${kof(OTc('UP'))} · ▼ DOWN ${kof(OTc('DOWN'))} · ◆ WAIT ${kof(OTc('WAIT'))}. <b>Size of the day</b> reached on <b>${OS.k} of ${OS.n}</b>.</p>`;
+        `<p>▲ UP calls right ${U.k} of ${U.n} · ▼ DOWN calls right ${W.k} of ${W.n}. WAIT days are not judged.</p><p><b>Target hit on ${OT.k} of ${OT.n}</b> days (either target, within ⅛ of the 09:15–09:45 range): ▲ UP ${kof(OTc('UP'))} · ▼ DOWN ${kof(OTc('DOWN'))} · ◆ WAIT ${kof(OTc('WAIT'))}. <b>Size of the day</b> reached on <b>${OS.k} of ${OS.n}</b>.</p>`;
     $('lgX').textContent = ax.length ? `📅 On the ${ax.length} expiry day${ax.length === 1 ? '' : 's'}: OR30 direction right ${kof(XD)} · Vol day type right ${kof(XV)}.` : '';
     const callW = w => w.call === 'UP' ? '<b class="gup">▲ UP</b>' : w.call === 'DOWN' ? '<b class="gdn">▼ DOWN</b>' : '<b>◆ WAIT</b>';
     $('lgDays').innerHTML = days.length ? days.slice(0, Math.min(N, 60)).map(d => { const e = L[d], o = e.out || {}, v = e.vol, w = e.or30;
