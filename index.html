@@ -356,7 +356,8 @@ function calc() {
     let h = `<div class="t">Today looks ${lab[0]}${all ? '' : ' <span class="mu2">(so far — add Pre-Open)</span>'}</div>` +
       `<p>Expect about <b>${rp} pts</b> between today's high and low (${row[3].toFixed(2)}%) — this is the size of the day, not its direction.</p>`;
     if (row[4] != null) {
-      const up = row[4] / 100 * pc, dn = row[5] / 100 * pc, base = pre != null ? pre : null;
+      const base = pre != null ? pre : null, DV = window.DESKV && base != null && Math.abs(DESKV.pre - base) < 0.01 && DESKV.vol ? DESKV.vol : null;   // the desk's own levels (10-Dec-2026)
+      const up = DV && DV.up_lvl ? DV.up_lvl - base : row[4] / 100 * pc, dn = DV && DV.dn_lvl ? base - DV.dn_lvl : row[5] / 100 * pc;
       h += `<p>From the ${base != null ? 'pre-open (' + fmt(base) + ')' : 'open'}: typically up <b class="u">+${fmt(up)}</b>${base != null ? ' to ' + fmt(base + up) : ''} and down <b class="d">−${fmt(dn)}</b>${base != null ? ' to ' + fmt(base - dn) : ''} at some point in the day.</p>` +
         `<p><b>Direction: not known at 09:10.</b> ${co}% of past days like this closed above the open — ${Math.abs(co - 50) < 8 ? 'a coin toss' : co > 50 ? 'a slight lean up' : 'a slight lean down'}. The direction call comes at 09:45 on the OR30 tab.</p>`;
     }
@@ -391,6 +392,7 @@ fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
 function deskPre() {
   fetch('today.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(T => {
     if (!T || T.date !== iso(ist()) || !T.pre) return;
+    window.DESKV = T;
     let auto = null; try { auto = localStorage.getItem('niftyPreAuto') } catch (_) { }
     if ($('pre').value && $('pre').value !== auto) return;
     $('pre').value = String(T.pre); try { localStorage.setItem('niftyPreAuto', String(T.pre)) } catch (_) { }
