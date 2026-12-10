@@ -20,6 +20,40 @@ from update_or30 import IST, KEEP_DAYS, band, pos, expiry_weekday, load as load_
 
 LOG_FILE = "pred_log.json"
 BIG = 0.9
+RULE = 2      # hit rule of 10-Dec-2026 (see rescore); days scored under an older rule are scored again
+
+
+def rescore(e):
+    """Same as the desk (10-Dec-2026), every day judged (BIG / NORMAL / QUIET, UP / DOWN / WAIT):
+    Vol : up reached if high >= up level - 1/4 of the expected size; down if low <= down level + 1/4 of it;
+    OR30: up reached if high >= upside target - 1/4 of the 09:15-09:45 range; down if low <= downside target + 1/4;
+    target hit = EITHER side reached."""
+    out = e.get("out")
+    if not out or out.get("h") is None:
+        return
+    h, l = out["h"], out["l"]
+    v, ov = e.get("vol"), out.get("vol")
+    if v and ov:
+        ul, dl, tol = v.get("up_lvl"), v.get("dn_lvl"), (v.get("exp_pts") or 0) / 4
+        ov.update(tol=round(tol, 1), up_hit=(h >= ul - tol) if ul else None, dn_hit=(l <= dl + tol) if dl else None)
+        ov["hit"] = None if ov["up_hit"] is None and ov["dn_hit"] is None else bool(ov["up_hit"] or ov["dn_hit"])
+    w, ow = e.get("or30"), out.get("or30")
+    if w and ow:
+        ut, dt, tol = w.get("up_target"), w.get("dn_target"), ((w.get("orh") or 0) - (w.get("orl") or 0)) / 4
+        ow.update(tol=round(tol, 1), up_hit=(h >= ut - tol) if ut else None, dn_hit=(l <= dt + tol) if dt else None)
+        ow["hit"] = None if ow["up_hit"] is None and ow["dn_hit"] is None else bool(ow["up_hit"] or ow["dn_hit"])
+    out["rule"] = RULE
+
+
+def desk_vol(V, today):
+    """today.json, sent by the desk at 09:10 (10-Dec-2026): its pre-open price and Vol levels -> the same Vol call as the desk."""
+    if V.get("date") != today or V.get("src") != "desk" or not V.get("pre") or not V.get("vol"):
+        return None
+    v = V["vol"]
+    return {"score": v.get("score"), "pc": V.get("pc"), "open": V["pre"], "gap": v.get("gap"), "p_big": v.get("p_big"),
+            "exp_pts": round(v["exp_pts"], 1) if v.get("exp_pts") else None, "exp_pct": v.get("exp_pct"),
+            "up_lvl": round(v["up_lvl"], 2) if v.get("up_lvl") else None, "dn_lvl": round(v["dn_lvl"], 2) if v.get("dn_lvl") else None,
+            "at": V.get("at"), "is_exp": v.get("is_exp"), "gap_src": "pre-open (desk)", "src": "desk"}
 
 
 def jload(p, default):
@@ -100,6 +134,7 @@ def outcome(e, bar, first, final):
                        "dn_hit": (l <= w["dn_target"]) if w.get("dn_target") else None,
                        "first_right": None if call == "WAIT" or not first else first == ("up" if call == "UP" else "dn"),
                        "rng_pts": round(h - l, 1), "size_hit": (h - l) >= w["exp_pts"] if w.get("exp_pts") else None}
+    rescore(dict(e, out=out))
     return out
 
 
@@ -117,6 +152,10 @@ def main():
     D, O = jload("data.json", {}), jload("or30.json", {})
     hol = set(jload("holidays.json", {}).get("days") or [])
     T = O.get("today") or {}
+    # ---- the desk's 09:10 Vol call (pre-open + levels), so the app logs the same levels as the desk
+    dv = desk_vol(jload("today.json", {}), today) if now.weekday() < 5 else None
+    if dv and hm >= "09:10" and (L.get(today, {}).get("vol") or {}).get("src") != "desk":
+        L.setdefault(today, {})["vol"] = dv
     # ---- today's calls (morning runs, once 09:45 has passed)
     if now.weekday() < 5 and T.get("date") == today and hm >= "09:45":
         e = L.setdefault(today, {})
@@ -144,6 +183,9 @@ def main():
             if d in bars:
                 k = days.get(d)
                 L[d]["out"] = outcome(L[d], bars[d], k[7] if k else None, d < today or hm >= "16:30")
+    for d, e in L.items():                                  # every day under the current hit rule
+        if e.get("out") and e["out"].get("rule") != RULE:
+            rescore(e)
     cut = (now.date() - timedelta(days=KEEP_DAYS)).isoformat()
     L = {d: v for d, v in L.items() if d >= cut}            # the last 5 years only
     save(L)
