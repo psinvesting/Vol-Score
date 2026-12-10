@@ -20,13 +20,13 @@ from update_or30 import IST, KEEP_DAYS, band, pos, expiry_weekday, load as load_
 
 LOG_FILE = "pred_log.json"
 BIG = 0.9
-RULE = 2      # hit rule of 10-Dec-2026 (see rescore); days scored under an older rule are scored again
+RULE = 3      # hit rule of 10-Dec-2026 (cushion 1/8 of the range) (see rescore); days scored under an older rule are scored again
 
 
 def rescore(e):
     """Same as the desk (10-Dec-2026), every day judged (BIG / NORMAL / QUIET, UP / DOWN / WAIT):
-    Vol : up reached if high >= up level - 1/4 of the expected size; down if low <= down level + 1/4 of it;
-    OR30: up reached if high >= upside target - 1/4 of the 09:15-09:45 range; down if low <= downside target + 1/4;
+    Vol : up reached if high >= up level - 1/8 of the expected size; down if low <= down level + 1/8 of it;
+    OR30: up reached if high >= upside target - 1/8 of the 09:15-09:45 range; down if low <= downside target + 1/8;
     target hit = EITHER side reached."""
     out = e.get("out")
     if not out or out.get("h") is None:
@@ -34,12 +34,12 @@ def rescore(e):
     h, l = out["h"], out["l"]
     v, ov = e.get("vol"), out.get("vol")
     if v and ov:
-        ul, dl, tol = v.get("up_lvl"), v.get("dn_lvl"), (v.get("exp_pts") or 0) / 4
+        ul, dl, tol = v.get("up_lvl"), v.get("dn_lvl"), (v.get("exp_pts") or 0) / 8
         ov.update(tol=round(tol, 1), up_hit=(h >= ul - tol) if ul else None, dn_hit=(l <= dl + tol) if dl else None)
         ov["hit"] = None if ov["up_hit"] is None and ov["dn_hit"] is None else bool(ov["up_hit"] or ov["dn_hit"])
     w, ow = e.get("or30"), out.get("or30")
     if w and ow:
-        ut, dt, tol = w.get("up_target"), w.get("dn_target"), ((w.get("orh") or 0) - (w.get("orl") or 0)) / 4
+        ut, dt, tol = w.get("up_target"), w.get("dn_target"), ((w.get("orh") or 0) - (w.get("orl") or 0)) / 8
         ow.update(tol=round(tol, 1), up_hit=(h >= ut - tol) if ut else None, dn_hit=(l <= dt + tol) if dt else None)
         ow["hit"] = None if ow["up_hit"] is None and ow["dn_hit"] is None else bool(ow["up_hit"] or ow["dn_hit"])
     out["rule"] = RULE
