@@ -303,7 +303,7 @@ window.NLX = (() => {
   }
   const isExp = () => { const d = ist(); return trading(d) && expiryOf(d) === iso(d) };
   const fire = () => document.dispatchEvent(new Event('nl-exp'));
-  fetch('holidays.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.days)) { HOL = new Set(j.days); fire() } }).catch(() => { });
+  fetch('holidays.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.days)) { HOL = new Set(j.days); fire() } }).catch(() => { });
   const t12 = s => { if (!s || s.length < 16) return ''; let h = +s.slice(11, 13); const m = s.slice(14, 16), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m} ${ap}` };
   return { isExp, expiryOf, wd, t12, iso, ist, set: v => { try { localStorage.setItem('expiryWd', String(v)) } catch (_) { } fire() } };
 })();
@@ -375,7 +375,7 @@ calc();
 
 // ---- PDC, VIX, ATR and Chg in Pts filled by GitHub every weekday evening (data.json beside this page)
 const lastSession = () => { const n = ist(); let d = new Date(n); if (n.getHours() * 60 + n.getMinutes() < 15 * 60 + 45) d.setDate(d.getDate() - 1); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); return iso(d) };
-fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
+fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
   if (!D || !D.asof || !D.close || !D.atr) { $('auto').textContent = 'manual entry'; return }
   let last = null; try { last = localStorage.getItem('niftyDayCalcAsof') } catch (_) { }
   $('pc').value = D.close; if (D.vix != null) $('vix').value = D.vix; $('atr').value = D.atr; $('chg').value = D.chg;
@@ -390,16 +390,18 @@ fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
 // ---- Pre-Open from the desk (10-Dec-2026): the desk sends its 09:10 pre-open price to today.json, so the levels here
 // are the desk's levels without typing.  A number typed in by hand is never overwritten.
 function deskPre() {
-  fetch('today.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(T => {
+  fetch('today.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(T => {
     if (!T || T.date !== iso(ist()) || !T.pre) return;
     window.DESKV = T;
     let auto = null; try { auto = localStorage.getItem('niftyPreAuto') } catch (_) { }
     if ($('pre').value && $('pre').value !== auto) return;
-    $('pre').value = String(T.pre); try { localStorage.setItem('niftyPreAuto', String(T.pre)) } catch (_) { }
+    $('pre').value = String(T.pre); try { localStorage.setItem('niftyPreAuto', String(T.pre)); localStorage.setItem('niftyPreDay', T.date) } catch (_) { }
     calc(); $('hGap').textContent += ` · from the desk${T.at ? ' at ' + T.at : ''}`;
   }).catch(() => { });
 }
-setInterval(() => { const n = ist(), m = n.getHours() * 60 + n.getMinutes(); if (n.getDay() > 0 && n.getDay() < 6 && m >= 550 && m <= 660 && !$('pre').value) deskPre() }, 60000);
+// every 30 s from 09:10 to 11:00 until today's pre-open from the desk is in (10-Dec-2026: also when yesterday's is still shown)
+setInterval(() => { const n = ist(), m = n.getHours() * 60 + n.getMinutes(); let d = null; try { d = localStorage.getItem('niftyPreDay') } catch (_) { }
+  if (n.getDay() > 0 && n.getDay() < 6 && m >= 550 && m <= 660 && d !== iso(ist())) deskPre() }, 30000);
 }
 </script>
 <script>
@@ -508,7 +510,7 @@ $('oclr').addEventListener('click', () => { ['oo', 'oh', 'ol', 'op'].forEach(i =
 calc();
 
 // ---- or30.json beside this page (GitHub, from Yahoo): history tables always; today's numbers once 09:45 has passed
-fetch('or30.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
+function or30Load() { return fetch('or30.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
   if (!D) { $('oAuto').textContent = 'manual entry'; return }
   if (Array.isArray(D.size) && D.size.length === 3 && D.days) { SIZE = D.size; SIDE = D.side; CUTS = D.cuts || CUTS; BIG = D.big || BIG; ODAYS = D.days; if (Array.isArray(D.side_exp) && D.side_exp.length === 3) SIDEX = D.side_exp;
     $('oHist').textContent = `${D.days} Nifty days of 15-minute data from Yahoo, ${dmy(D.from)} to ${dmy(D.to)} — adds each new day every evening and keeps the last 5 years. Big day = ${BIG}%+ between the day's high and low.` }
@@ -524,7 +526,10 @@ fetch('or30.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then
     if (!$('opc').value && $('pc').value) $('opc').value = $('pc').value;
   }
   calc();
-}).catch(() => { $('oAuto').textContent = 'offline · last numbers' });
+}).catch(() => { $('oAuto').textContent = 'offline · last numbers' }) }
+or30Load();
+setInterval(() => { const n = ist(), m = n.getHours() * 60 + n.getMinutes(); let d = null; try { d = localStorage.getItem('or30Filled') } catch (_) { }
+  if (n.getDay() > 0 && n.getDay() < 6 && m >= 585 && m <= 660 && d !== iso(ist())) or30Load() }, 30000);
 // PDC: the Vol page's PDC (from data.json) unless today's OR30 numbers came in
 setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem('or30Filled') !== iso(ist()))) { $('opc').value = $('pc').value; calc() } }, 1500);
 }
@@ -598,7 +603,7 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
       return `<tr><td>${l} <span class="mu2">${b.length}d</span></td><td>${pc(cnt(b, vok))}</td><td>${pc(cnt(b, vhit))}</td><td>${pc(cnt(b, dir))}</td><td>${pc(cnt(b, tgt))}</td></tr>` }).join('');
   }
   document.querySelectorAll('#lgPer button').forEach(b => b.onclick = () => { N = +b.dataset.n; try { localStorage.setItem('logN', String(N)) } catch (_) { } paint() });
-  fetch('pred_log.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { L = j || {}; paint() }).catch(() => { L = {}; paint() });
+  fetch('pred_log.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { L = j || {}; paint() }).catch(() => { L = {}; paint() });
 }
 </script>
 <script src="screenshot.js"></script>
