@@ -260,14 +260,14 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
   <section class="group"><div class="card sumc vol" id="lgSumV"></div></section>
   <section class="group"><div class="card sumc or" id="lgSumO"></div></section>
   <p class="foot" id="lgX"></p>
-  <section class="group">
-    <div class="ghead"><b>Day by day</b><span>📅 expiry day</span></div>
+  <section class="group fold shut" data-k="lgdays">
+    <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Day by day</b><span></span></div>
     <div class="card" id="lgDays"></div>
   </section>
   <section class="group fold shut" data-k="lgnum">
     <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Show the numbers</b><span id="lgSpan"></span></div>
     <div class="card"><table aria-label="Hit rates"><thead><tr><th>Period</th><th>Vol day type</th><th>Vol target</th><th>OR30 direction</th><th>OR30 target</th></tr></thead><tbody id="lgRates"></tbody></table></div>
-    <p class="foot">Vol day type = BIG days that moved 0.9%+ and QUIET days that stayed smaller (NORMAL not counted). OR30 direction = UP / DOWN days that closed on that side of the open (WAIT not counted). Vol target / OR30 target = EITHER level reached (up or down), within ⅛ of the expected size (Vol) or of the 09:15–09:45 range (OR30); every day is judged. Saved by GitHub every trading day and kept for 5 years; Vol uses the desk's 09:10 pre-open when the desk sent it, otherwise the 09:15 open (Yahoo has no pre-open price).</p>
+    <p class="foot">Vol day type = BIG days that moved 0.9%+, QUIET days that stayed smaller, NORMAL days within 25% of the expected size. OR30 direction = UP / DOWN days that closed on that side of the open, WAIT days that closed inside the 09:15–09:45 range. Vol target / OR30 target = EITHER level reached (up or down), within ⅛ of the expected size (Vol) or of the 09:15–09:45 range (OR30); every day is judged. Saved by GitHub every trading day and kept for 5 years; Vol uses the desk's 09:10 pre-open when the desk sent it, otherwise the 09:15 open (Yahoo has no pre-open price).</p>
   </section>
   </div>
   <section class="group setg fold shut" id="setG" data-k="set">
@@ -602,7 +602,7 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
       const lv = v ? `said <b>${vtype(v)}</b> (~${f0(v.exp_pts)} pts)${v.up_lvl ? `, up <b class="gup">+${f0(v.up_lvl - v.open)}</b> to ${f0(v.up_lvl)}` : ''}${v.dn_lvl ? `, down <b class="gdn">−${f0(v.open - v.dn_lvl)}</b> to ${f0(v.dn_lvl)}` : ''} → ` +
         (o.vol ? `moved <b>${f0(o.vol.rng_pts)}</b> pts${yes(vok(e))}${vhit(e) != null ? ' · <b>target</b>' + yes(vhit(e)) + ` <span class="mu2">(up${yes(o.vol.up_hit)} down${yes(o.vol.dn_hit)})</span>` : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
       const lo = w ? `said ${callW(w)}${t ? ', target ' + tl : ''}${w.exp_pts ? ', size ~' + f0(w.exp_pts) + ' pts' : ''} → ` + (o.or30 ? `closed ${o.c >= o.o ? '<b class="gup">up</b>' : '<b class="gdn">down</b>'} ${f0(Math.abs(o.c - o.o))}${w.call === 'WAIT' ? (wok(e) == null ? '' : ' <span class="mu2">' + (wok(e) ? 'inside' : 'outside') + ' the 09:45 range</span>') : ''}${yes(dir(e))}${t ? ' · <b>target</b>' + yes(tgt(e)) : ''}${w.exp_pts ? ' · size ' + f0(o.h - o.l) + ' pts' + yes(osz(e)) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
-      return `<div class="lgd"><div class="d">${dmy(d)}${isx(e) ? ' 📅' : ''}${e.src ? `<small>${String(e.src).startsWith('desk') ? (e.src === 'desk' ? 'desk' : 'desk, rebuilt') : 'Yahoo'}</small>` : '<small>Yahoo</small>'}${o.c != null ? `<small>close ${f0(o.c)}${o.final ? '' : ' (so far)'}</small>` : ''}</div>` +
+      return `<div class="lgd"><div class="d">${dmy(d)}${e.src ? `<small>${String(e.src).startsWith('desk') ? (e.src === 'desk' ? 'desk' : 'desk, rebuilt') : 'Yahoo'}</small>` : '<small>Yahoo</small>'}${o.c != null ? `<small>close ${f0(o.c)}${o.final ? '' : ' (so far)'}</small>` : ''}</div>` +
         `<div><span class="k v">Vol 09:10</span>${lv}</div><div><span class="k o">OR30 09:45</span>${lo}</div></div>` }).join('')
       : '<div class="lgd"><span class="mu2">No days yet</span></div>';
     $('lgSpan').textContent = days.length ? dmy(days[days.length - 1]) + ' – ' + dmy(days[0]) : '';
