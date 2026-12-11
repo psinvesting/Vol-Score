@@ -11,6 +11,13 @@ Every trading day it saves the app's own calls, then after the close what really
          09:45 range broke first, and for each call whether it came true (Vol: range within +-25 pts; OR30: closed on
          the called side of the open, target reached).
 Same rules as the desk's prediction log.
+
+11-Dec-2026 (Satish):
+  - the day's result is written from 19:00 IST (Yahoo's official close), final at once; earlier runs leave it;
+  - days sent by the desk ("src": "desk" / "desk (rebuilt)", phone_log.py on the PC) are the desk's: their calls are
+    never changed here, only a result the desk had not finished yet is filled;
+  - trading days missing since the log began are added (OR30 call from or30_days.json; the Vol call cannot be
+    rebuilt here, the desk fills it when it is on) and get their result.
 """
 import json
 import sys
@@ -19,6 +26,8 @@ from datetime import datetime, timedelta
 from update_or30 import IST, KEEP_DAYS, band, pos, expiry_weekday, load as load_days
 
 LOG_FILE = "pred_log.json"
+RESULT_AT = "19:00"           # today's result only from 19:00 IST (11-Dec-2026)
+LOG_START = "2026-12-08"
 BIG = 0.9
 RULE = 3      # hit rule of 10-Dec-2026 (cushion 1/8 of the range) (see rescore); days scored under an older rule are scored again
 
@@ -153,11 +162,12 @@ def main():
     hol = set(jload("holidays.json", {}).get("days") or [])
     T = O.get("today") or {}
     # ---- the desk's 09:10 Vol call (pre-open + levels), so the app logs the same levels as the desk
+    desk = lambda d: str((L.get(d) or {}).get("src", "")).startswith("desk")
     dv = desk_vol(jload("today.json", {}), today) if now.weekday() < 5 else None
-    if dv and hm >= "09:10" and (L.get(today, {}).get("vol") or {}).get("src") != "desk":
+    if dv and hm >= "09:10" and not desk(today) and (L.get(today, {}).get("vol") or {}).get("src") != "desk":
         L.setdefault(today, {})["vol"] = dv
     # ---- today's calls (morning runs, once 09:45 has passed)
-    if now.weekday() < 5 and T.get("date") == today and hm >= "09:45":
+    if now.weekday() < 5 and T.get("date") == today and hm >= "09:45" and not desk(today):
         e = L.setdefault(today, {})
         exp = is_expiry(today, hol)
         if "or30" not in e:
@@ -170,19 +180,32 @@ def main():
             v = vol_call(D, T)                                # a call saved before the levels were added (8-Dec-2026)
             if v and v.get("score") == e["vol"].get("score"):
                 e["vol"].update(up_lvl=v.get("up_lvl"), dn_lvl=v.get("dn_lvl"))
-    # ---- outcomes (after the close; final from the evening runs on)
-    todo = [d for d, e in L.items() if not (e.get("out") or {}).get("final") and (d < today or hm >= "15:45")]
+    # ---- trading days missing since the log began (PC off and no run that day): the OR30 call from or30_days.json
+    days = load_days("or30_days.json")
+    side = O.get("side") and O.get("size")
+    d = datetime.fromisoformat(min([LOG_START] + list(L))).date()
+    while d.isoformat() < today:
+        k = d.isoformat()
+        if d.weekday() < 5 and k not in hol and k not in L and k in days and side:
+            r = days[k]                                     # [o, orh, orl, c45, dh, dl, c, first, pc]
+            try:
+                L[k] = {"src": "yahoo (filled)", "or30": dict(or30_call(O, {"o": r[0], "orh": r[1], "orl": r[2], "p945": r[3], "pc": r[8]},
+                                                                       is_expiry(k, hol)), at="filled")}
+            except Exception as ex:
+                print("could not fill", k, ex, file=sys.stderr)
+        d += timedelta(days=1)
+    # ---- outcomes: past days at any run, today from 19:00 IST (final at once); a desk day only if the desk had not finished it
+    todo = [d for d, e in L.items() if not (e.get("out") or {}).get("final") and (d < today or hm >= RESULT_AT)]
     if todo:
         try:
             bars = daily_bars()
         except Exception as ex:
             print("no daily candles:", ex, file=sys.stderr)
             bars = {}
-        days = load_days("or30_days.json")
         for d in todo:
             if d in bars:
                 k = days.get(d)
-                L[d]["out"] = outcome(L[d], bars[d], k[7] if k else None, d < today or hm >= "16:30")
+                L[d]["out"] = outcome(L[d], bars[d], k[7] if k else None, True)
     for d, e in L.items():                                  # every day under the current hit rule
         if e.get("out") and e["out"].get("rule") != RULE:
             rescore(e)
