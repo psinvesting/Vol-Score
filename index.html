@@ -218,6 +218,7 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
   <section class="hero" aria-live="polite">
     <div class="lab" id="oLab">Direction · first 30 minutes, decided at 09:45</div>
     <div class="dir" id="oBig">–</div>
+    <div class="chips" id="oChips" hidden><span class="chip" id="oKind"></span></div>
     <div class="tiles" id="oTiles"><div class="tile wide"><span>Enter the 09:45 numbers below</span></div></div>
   </section>
   <section class="group" id="oSumG" hidden><div class="card sumc" id="oSum"></div></section>
@@ -447,7 +448,7 @@ function calc() {
   const okIn = pc && o && hi && lo && p != null && hi >= lo && p <= hi + 0.01 && p >= lo - 0.01;
   $('hOp').textContent = 'Nifty at 09:45 (close of the 09:30 candle)';
   if (!okIn) {
-    hero.className = 'hero'; $('oBig').textContent = '–'; $('oSumG').hidden = true;
+    hero.className = 'hero'; $('oBig').textContent = '–'; $('oSumG').hidden = true; $('oChips').hidden = true;
     $('oTiles').innerHTML = `<div class="tile wide"><span>${hi != null && lo != null && hi < lo ? 'High is below Low — check the numbers' : p != null && hi && lo && (p > hi || p < lo) ? 'The 09:45 price must be between Low and High' : 'Enter the 09:45 numbers below'}</span></div>`;
     $('oRange').textContent = '';
     $('oLv').innerHTML = '<div class="row lv"><span class="mu2">Enter the numbers below to see the levels</span></div>'; return;
@@ -483,6 +484,8 @@ function calc() {
       `Watch for a break above <b>${fmt(hi)}</b> or below <b>${fmt(lo)}</b>.`];
   }
   const kindO = Z[2] >= 70 ? 'BIG' : Z[2] >= 45 ? 'NORMAL' : 'QUIET';
+  // day type on the top card (Satish, 11-Dec-2026): from the first 30 minutes' size, same cut-offs as the Vol tab
+  $('oKind').textContent = `${kindO} day · ${Z[2]}% chance of a big day`; $('oKind').className = 'chip ' + (kindO === 'BIG' ? 'big' : kindO === 'NORMAL' ? 'norm' : 'calm'); $('oChips').hidden = false;
   $('oSum').className = 'card sumc ' + sumO[0];
   $('oSum').innerHTML = `<div class="t">${sumO[1]}</div><p>${sumO[2]}</p><p>${sumO[3]}</p>` +
     `<p>Size of the day: about <b>${fmt(Z[3] / 100 * pc)} pts</b> between the day's high and low (a <b>${kindO}</b> day; first 30 minutes ${fmt(lo)}–${fmt(hi)}, ${fmt(hi - lo)} pts).</p>` +
@@ -568,6 +571,11 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
     const vok = e => e.vol && e.out.vol ? (vtype(e.vol) === 'BIG' ? e.out.vol.big : vtype(e.vol) === 'QUIET' ? !e.out.vol.big : nok(e)) : null;
     const wok = e => e.or30.orh != null && e.or30.orl != null && e.out.c != null ? e.out.c <= e.or30.orh && e.out.c >= e.or30.orl : null;
     const dir = e => e.or30 && e.out.or30 ? (e.or30.call === 'WAIT' ? wok(e) : e.out.or30.right) : null;
+    // OR30 day type (11-Dec-2026): BIG right on a 0.9%+ day, QUIET on a smaller one, NORMAL when the size came within 25% of its estimate
+    const otype = w => w.p_big == null ? null : w.p_big >= 70 ? 'BIG' : w.p_big >= 45 ? 'NORMAL' : 'QUIET';
+    const obig = e => e.or30.pc && e.out.h != null ? 100 * (e.out.h - e.out.l) / e.or30.pc >= 0.9 : null;
+    const otok = e => { if (!e.or30 || !e.out.or30 || e.out.h == null) return null; const t = otype(e.or30), b = obig(e); if (!t || b == null) return null;
+      return t === 'BIG' ? b : t === 'QUIET' ? !b : e.or30.exp_pts ? Math.abs((e.out.h - e.out.l) - e.or30.exp_pts) <= 0.25 * e.or30.exp_pts : null };
     // hit rule (10-Dec-2026): EITHER level / target reached, within 1/8 of the range (Vol: expected size; OR30: 09:15-09:45 range); every day judged
     const eith = x => x ? (x.hit !== undefined ? x.hit : (x.up_hit == null && x.dn_hit == null ? null : !!(x.up_hit || x.dn_hit))) : null;
     const tgt = e => e.or30 && e.out.or30 ? eith(e.out.or30) : null;
@@ -575,6 +583,7 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
     const siz = e => e.out.vol ? e.out.vol.within25 : null;
     const isx = e => (e.vol && e.vol.is_exp) || (e.or30 && e.or30.is_exp);
     const VN = cnt(a, e => e.vol && vtype(e.vol) === 'NORMAL' ? vok(e) : null), WT = cnt(a, e => e.or30 && e.or30.call === 'WAIT' ? dir(e) : null);
+    const OK = cnt(a, otok), OKt = t => cnt(a, e => e.or30 && otype(e.or30) === t ? otok(e) : null);
     const VT = cnt(a, vok), VB = cnt(a, e => e.vol && vtype(e.vol) === 'BIG' ? vok(e) : null), VQ = cnt(a, e => e.vol && vtype(e.vol) === 'QUIET' ? vok(e) : null), VS = cnt(a, siz);
     const VU = cnt(a, e => e.out.vol ? e.out.vol.up_hit : null), VD = cnt(a, e => e.out.vol ? e.out.vol.dn_hit : null);
     const OD = cnt(a, dir), OT = cnt(a, tgt), VH = cnt(a, vhit);
@@ -594,14 +603,14 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
         `<p>Exact size: within 25 pts of the estimate on ${VS.k} of ${VS.n}${miss != null ? `; on average off by <b>${miss} pts</b>` : ''}.</p>`;
     $('lgSumO').innerHTML = !a.length ? `<div class="tg">OR30 · 09:45 · direction</div><p>Nothing checked yet — the first results appear this evening.</p>`
       : `<div class="tg">OR30 · 09:45 · direction</div><div class="t">Direction right on ${ofs(OD)}</div>` +
-        `<p>▲ UP calls right ${U.k} of ${U.n} · ▼ DOWN calls right ${W.k} of ${W.n}. ◆ WAIT right ${WT.k} of ${WT.n} (closed inside the 09:15–09:45 range).</p><p><b>Target hit on ${OT.k} of ${OT.n}</b> days (either target, within ⅛ of the 09:15–09:45 range): ▲ UP ${kof(OTc('UP'))} · ▼ DOWN ${kof(OTc('DOWN'))} · ◆ WAIT ${kof(OTc('WAIT'))}. <b>Size of the day</b> reached on <b>${OS.k} of ${OS.n}</b>.</p>`;
+        `<p>▲ UP calls right ${U.k} of ${U.n} · ▼ DOWN calls right ${W.k} of ${W.n}. ◆ WAIT right ${WT.k} of ${WT.n} (closed inside the 09:15–09:45 range).</p><p><b>Target hit on ${OT.k} of ${OT.n}</b> days (either target, within ⅛ of the 09:15–09:45 range): ▲ UP ${kof(OTc('UP'))} · ▼ DOWN ${kof(OTc('DOWN'))} · ◆ WAIT ${kof(OTc('WAIT'))}. <b>Size of the day</b> reached on <b>${OS.k} of ${OS.n}</b>.</p><p><b>Day type right on ${OK.k} of ${OK.n}</b>: BIG ${kof(OKt('BIG'))} · NORMAL ${kof(OKt('NORMAL'))} · QUIET ${kof(OKt('QUIET'))} (BIG = 0.9%+ day, QUIET = smaller, NORMAL = within 25% of the estimate).</p>`;
     $('lgX').textContent = ax.length ? `📅 On the ${ax.length} expiry day${ax.length === 1 ? '' : 's'}: OR30 direction right ${kof(XD)} · Vol day type right ${kof(XV)}.` : '';
     const callW = w => w.call === 'UP' ? '<b class="gup">▲ UP</b>' : w.call === 'DOWN' ? '<b class="gdn">▼ DOWN</b>' : '<b>◆ WAIT</b>';
     $('lgDays').innerHTML = days.length ? days.slice(0, Math.min(N, 60)).map(d => { const e = L[d], o = e.out || {}, v = e.vol, w = e.or30;
       const tl = w ? [w.up_target ? '▲ ' + f0(w.up_target) : '', w.dn_target ? '▼ ' + f0(w.dn_target) : ''].filter(Boolean).join(' / ') : '', t = !!tl;
       const lv = v ? `said <b>${vtype(v)}</b> (~${f0(v.exp_pts)} pts)${v.up_lvl ? `, up <b class="gup">+${f0(v.up_lvl - v.open)}</b> to ${f0(v.up_lvl)}` : ''}${v.dn_lvl ? `, down <b class="gdn">−${f0(v.open - v.dn_lvl)}</b> to ${f0(v.dn_lvl)}` : ''} → ` +
         (o.vol ? `moved <b>${f0(o.vol.rng_pts)}</b> pts${yes(vok(e))}${vhit(e) != null ? ' · <b>target</b>' + yes(vhit(e)) + ` <span class="mu2">(up${yes(o.vol.up_hit)} down${yes(o.vol.dn_hit)})</span>` : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
-      const lo = w ? `said ${callW(w)}${t ? ', target ' + tl : ''}${w.exp_pts ? ', size ~' + f0(w.exp_pts) + ' pts' : ''} → ` + (o.or30 ? `closed ${o.c >= o.o ? '<b class="gup">up</b>' : '<b class="gdn">down</b>'} ${f0(Math.abs(o.c - o.o))}${w.call === 'WAIT' ? (wok(e) == null ? '' : ' <span class="mu2">' + (wok(e) ? 'inside' : 'outside') + ' the 09:45 range</span>') : ''}${yes(dir(e))}${t ? ' · <b>target</b>' + yes(tgt(e)) : ''}${w.exp_pts ? ' · size ' + f0(o.h - o.l) + ' pts' + yes(osz(e)) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
+      const lo = w ? `said ${callW(w)}${t ? ', target ' + tl : ''}${w.exp_pts ? ', ' + (otype(w) ? `<b>${otype(w)}</b> ` : 'size ') + '~' + f0(w.exp_pts) + ' pts' : ''} → ` + (o.or30 ? `closed ${o.c >= o.o ? '<b class="gup">up</b>' : '<b class="gdn">down</b>'} ${f0(Math.abs(o.c - o.o))}${w.call === 'WAIT' ? (wok(e) == null ? '' : ' <span class="mu2">' + (wok(e) ? 'inside' : 'outside') + ' the 09:45 range</span>') : ''}${yes(dir(e))}${t ? ' · <b>target</b>' + yes(tgt(e)) : ''}${w.exp_pts ? ' · size ' + f0(o.h - o.l) + ' pts' + yes(osz(e)) : ''}${otok(e) != null ? ' · ' + otype(w) + yes(otok(e)) : ''}` : '<span class="mu2">after the close</span>') : '<span class="mu2">no call saved</span>';
       return `<div class="lgd"><div class="d">${dmy(d)}${e.src ? `<small>${String(e.src).startsWith('desk') ? (e.src === 'desk' ? 'desk' : 'desk, rebuilt') : 'Yahoo'}</small>` : '<small>Yahoo</small>'}${o.c != null ? `<small>close ${f0(o.c)}${o.final ? '' : ' (so far)'}</small>` : ''}</div>` +
         `<div><span class="k v">Vol 09:10</span>${lv}</div><div><span class="k o">OR30 09:45</span>${lo}</div></div>` }).join('')
       : '<div class="lgd"><span class="mu2">No days yet</span></div>';
