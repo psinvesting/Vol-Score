@@ -352,7 +352,7 @@ function calc() {
   const row = VOL[Math.min(sc, 5)];
   if (pc && known.length) {
     $('vBig').innerHTML = `${fmt(row[3] / 100 * pc)}<small>pts · ${row[3].toFixed(2)}%</small>`;
-    $('vChance').textContent = `${row[2]}% chance high − low ≥ ${pc ? fmt(0.009 * pc) + ' pts' : '0.9%'}`; $('vChance').className = 'chip ' + kind(row[2]);
+    $('vChance').textContent = `${row[2] >= 70 ? 'BIG' : row[2] >= 45 ? 'NORMAL' : 'QUIET'} day${pc ? ' · about ' + fmt(row[3] / 100 * pc) + ' pts expected' : ''}`; $('vChance').className = 'chip ' + kind(row[2]);
     $('vScore').hidden = false; $('vScore').textContent = all ? `Score ${sc} / 7` : `Score ${sc} · add Pre-Open`;
     const m = $('vMark'); m.style.display = ''; m.style.left = Math.max(2, Math.min(98, (row[3] - 0.6) / (1.45 - 0.6) * 100)) + '%';
     // plain-English summary, same wording as the desk's Vol card (7-Dec-2026)
@@ -487,7 +487,7 @@ function calc() {
   }
   const kindO = Z[2] >= 70 ? 'BIG' : Z[2] >= 45 ? 'NORMAL' : 'QUIET';
   // day type on the top card (Satish, 11-Dec-2026): from the first 30 minutes' size, same cut-offs as the Vol tab
-  $('oKind').textContent = `${kindO} · ${Z[2]}% chance high − low ≥ ${pc ? fmt(0.009 * pc) + ' pts' : '0.9%'}`; $('oKind').className = 'chip ' + (kindO === 'BIG' ? 'big' : kindO === 'NORMAL' ? 'norm' : 'calm'); $('oChips').hidden = false;
+  $('oKind').textContent = `${kindO} day · about ${fmt(Z[3] / 100 * pc)} pts expected`; $('oKind').className = 'chip ' + (kindO === 'BIG' ? 'big' : kindO === 'NORMAL' ? 'norm' : 'calm'); $('oChips').hidden = false;
   $('oSum').className = 'card sumc ' + sumO[0];
   $('oSum').innerHTML = `<div class="t">${sumO[1]}</div><p>${sumO[2]}</p><p>${sumO[3]}</p>` +
     `<p>Size of the day: about <b>${fmt(Z[3] / 100 * pc)} pts</b> between the day's high and low (a <b>${kindO}</b> day; first 30 minutes ${fmt(lo)}–${fmt(hi)}, ${fmt(hi - lo)} pts).</p>` +
