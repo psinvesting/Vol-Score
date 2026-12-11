@@ -94,6 +94,8 @@ body.snap #share,body.snap #refresh,body.snap .btns,body.snap .group.fold.shut,b
 .row select{grid-column:2;grid-row:1/span 2;width:100%;font:600 17px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:right;text-align-last:right;padding:10px 12px;min-height:44px;border:1px solid light-dark(transparent,#2b2f38);border-radius:10px;background:var(--field);color:var(--ink);-webkit-appearance:none;appearance:none}   /* folded sections are left out of the picture */
 #share{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--neon);color:#06210a;font-size:14px;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--neon) 55%,transparent)}
 #share[disabled]{opacity:.6}
+html,body{overflow-x:hidden;max-width:100%}
+.chips .chip{white-space:normal;max-width:100%;line-height:1.3}
 #refresh{display:inline-flex;align-items:center;justify-content:center;min-height:34px;min-width:34px;padding:0 10px;margin-right:6px;border-radius:999px;background:transparent;color:var(--neon);border:1.5px solid var(--neon);font-size:14px;font-weight:700}
 #refresh[disabled]{opacity:.6}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:env(safe-area-inset-top) 0 0}
@@ -350,7 +352,7 @@ function calc() {
   const row = VOL[Math.min(sc, 5)];
   if (pc && known.length) {
     $('vBig').innerHTML = `${fmt(row[3] / 100 * pc)}<small>pts · ${row[3].toFixed(2)}%</small>`;
-    $('vChance').textContent = `${row[2]}% chance the day's high − low is ${pc ? fmt(0.009 * pc) + '+ pts (0.9%)' : '0.9%+'}`; $('vChance').className = 'chip ' + kind(row[2]);
+    $('vChance').textContent = `${row[2]}% chance high − low ≥ ${pc ? fmt(0.009 * pc) + ' pts' : '0.9%'}`; $('vChance').className = 'chip ' + kind(row[2]);
     $('vScore').hidden = false; $('vScore').textContent = all ? `Score ${sc} / 7` : `Score ${sc} · add Pre-Open`;
     const m = $('vMark'); m.style.display = ''; m.style.left = Math.max(2, Math.min(98, (row[3] - 0.6) / (1.45 - 0.6) * 100)) + '%';
     // plain-English summary, same wording as the desk's Vol card (7-Dec-2026)
@@ -485,7 +487,7 @@ function calc() {
   }
   const kindO = Z[2] >= 70 ? 'BIG' : Z[2] >= 45 ? 'NORMAL' : 'QUIET';
   // day type on the top card (Satish, 11-Dec-2026): from the first 30 minutes' size, same cut-offs as the Vol tab
-  $('oKind').textContent = `${kindO} day · ${Z[2]}% chance the day's high − low is ${pc ? fmt(0.009 * pc) + '+ pts (0.9%)' : '0.9%+'}`; $('oKind').className = 'chip ' + (kindO === 'BIG' ? 'big' : kindO === 'NORMAL' ? 'norm' : 'calm'); $('oChips').hidden = false;
+  $('oKind').textContent = `${kindO} · ${Z[2]}% chance high − low ≥ ${pc ? fmt(0.009 * pc) + ' pts' : '0.9%'}`; $('oKind').className = 'chip ' + (kindO === 'BIG' ? 'big' : kindO === 'NORMAL' ? 'norm' : 'calm'); $('oChips').hidden = false;
   $('oSum').className = 'card sumc ' + sumO[0];
   $('oSum').innerHTML = `<div class="t">${sumO[1]}</div><p>${sumO[2]}</p><p>${sumO[3]}</p>` +
     `<p>Size of the day: about <b>${fmt(Z[3] / 100 * pc)} pts</b> between the day's high and low (a <b>${kindO}</b> day; first 30 minutes ${fmt(lo)}–${fmt(hi)}, ${fmt(hi - lo)} pts).</p>` +
