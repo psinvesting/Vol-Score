@@ -350,7 +350,7 @@ function calc() {
   const row = VOL[Math.min(sc, 5)];
   if (pc && known.length) {
     $('vBig').innerHTML = `${fmt(row[3] / 100 * pc)}<small>pts · ${row[3].toFixed(2)}%</small>`;
-    $('vChance').textContent = `${row[2]}% chance of a big day`; $('vChance').className = 'chip ' + kind(row[2]);
+    $('vChance').textContent = `${row[2]}% chance the day's high − low is ${pc ? fmt(0.009 * pc) + '+ pts (0.9%)' : '0.9%+'}`; $('vChance').className = 'chip ' + kind(row[2]);
     $('vScore').hidden = false; $('vScore').textContent = all ? `Score ${sc} / 7` : `Score ${sc} · add Pre-Open`;
     const m = $('vMark'); m.style.display = ''; m.style.left = Math.max(2, Math.min(98, (row[3] - 0.6) / (1.45 - 0.6) * 100)) + '%';
     // plain-English summary, same wording as the desk's Vol card (7-Dec-2026)
@@ -464,28 +464,28 @@ function calc() {
   $('oRange').textContent = `09:15–09:45: ${fmt(hi - lo)} pts · ${orp.toFixed(2)}%`;
   if (q === 2) {
     hero.className = 'hero up'; $('oBig').innerHTML = '<span class="arw">▲</span>UP<small>leaning up</small>';
-    $('oTiles').innerHTML = tile(S[4] + '%', 'closed above the open') + tile(S[2] + '%', `broke ${fmt(hi)} first`) + tile(fmt(Z[3] / 100 * pc), `pts day range · ${Z[2]}% big`);
+    $('oTiles').innerHTML = tile(S[4] + '%', 'closed above the open') + tile(S[2] + '%', `broke ${fmt(hi)} first`) + tile(fmt(Z[3] / 100 * pc), 'pts expected, day high − low');
     sumO = ['up', `▲ Leaning UP — Nifty at 09:45 (${fmt(p)}) is in the top third of its first-30-minute range`,
       `On ${S[1]} past days like this, Nifty broke above <b>${fmt(hi)}</b> first <b>${S[2]}%</b> of the time and closed above the open (${fmt(o)}) <b>${S[4]}%</b> of the time.`,
       up >= 1 ? `Upside: about <b class="u">+${fmt(up)} pts</b> above ${fmt(hi)} → <b>${fmt(hi + up)}</b>. The call fails if Nifty breaks below <b>${fmt(lo)}</b> first (${S[3]}% of such days).`
         : `The call fails if Nifty breaks below <b>${fmt(lo)}</b> first (${S[3]}% of such days).`];
   } else if (q === 0) {
     hero.className = 'hero dn'; $('oBig').innerHTML = '<span class="arw">▼</span>DOWN<small>leaning down</small>';
-    $('oTiles').innerHTML = tile((100 - S[4]) + '%', 'closed below the open') + tile(S[3] + '%', `broke ${fmt(lo)} first`) + tile(fmt(Z[3] / 100 * pc), `pts day range · ${Z[2]}% big`);
+    $('oTiles').innerHTML = tile((100 - S[4]) + '%', 'closed below the open') + tile(S[3] + '%', `broke ${fmt(lo)} first`) + tile(fmt(Z[3] / 100 * pc), 'pts expected, day high − low');
     sumO = ['dn', `▼ Leaning DOWN — Nifty at 09:45 (${fmt(p)}) is in the bottom third of its first-30-minute range`,
       `On ${S[1]} past days like this, Nifty broke below <b>${fmt(lo)}</b> first <b>${S[3]}%</b> of the time and closed below the open (${fmt(o)}) <b>${100 - S[4]}%</b> of the time.`,
       dn >= 1 ? `Downside: about <b class="d">−${fmt(dn)} pts</b> below ${fmt(lo)} → <b>${fmt(lo - dn)}</b>. The call fails if Nifty breaks above <b>${fmt(hi)}</b> first (${S[2]}% of such days).`
         : `The call fails if Nifty breaks above <b>${fmt(hi)}</b> first (${S[2]}% of such days).`];
   } else {
     hero.className = 'hero'; $('oBig').innerHTML = '<span class="arw">◆</span>WAIT<small>no clear side</small>';
-    $('oTiles').innerHTML = tile(S[2] + '%', `broke ${fmt(hi)} first`) + tile(S[3] + '%', `broke ${fmt(lo)} first`) + tile(fmt(Z[3] / 100 * pc), `pts day range · ${Z[2]}% big`);
+    $('oTiles').innerHTML = tile(S[2] + '%', `broke ${fmt(hi)} first`) + tile(S[3] + '%', `broke ${fmt(lo)} first`) + tile(fmt(Z[3] / 100 * pc), 'pts expected, day high − low');
     sumO = ['', `◆ No clear side yet — Nifty at 09:45 (${fmt(p)}) is in the middle of its first-30-minute range`,
       `On ${S[1]} past days like this: broke the high first ${S[2]}%, the low first ${S[3]}%, closed above the open ${S[4]}% — too close to call.`,
       `Watch for a break above <b>${fmt(hi)}</b> or below <b>${fmt(lo)}</b>.`];
   }
   const kindO = Z[2] >= 70 ? 'BIG' : Z[2] >= 45 ? 'NORMAL' : 'QUIET';
   // day type on the top card (Satish, 11-Dec-2026): from the first 30 minutes' size, same cut-offs as the Vol tab
-  $('oKind').textContent = `${kindO} day · ${Z[2]}% chance of a big day`; $('oKind').className = 'chip ' + (kindO === 'BIG' ? 'big' : kindO === 'NORMAL' ? 'norm' : 'calm'); $('oChips').hidden = false;
+  $('oKind').textContent = `${kindO} day · ${Z[2]}% chance the day's high − low is ${pc ? fmt(0.009 * pc) + '+ pts (0.9%)' : '0.9%+'}`; $('oKind').className = 'chip ' + (kindO === 'BIG' ? 'big' : kindO === 'NORMAL' ? 'norm' : 'calm'); $('oChips').hidden = false;
   $('oSum').className = 'card sumc ' + sumO[0];
   $('oSum').innerHTML = `<div class="t">${sumO[1]}</div><p>${sumO[2]}</p><p>${sumO[3]}</p>` +
     `<p>Size of the day: about <b>${fmt(Z[3] / 100 * pc)} pts</b> between the day's high and low (a <b>${kindO}</b> day; first 30 minutes ${fmt(lo)}–${fmt(hi)}, ${fmt(hi - lo)} pts).</p>` +
