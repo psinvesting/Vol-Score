@@ -384,6 +384,10 @@ fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.jso
   if (Array.isArray(D.tab) && D.tab.length === 6) VOL = D.tab;
   if (Array.isArray(D.exp) && D.exp.length === 6) VEXP = D.exp;
   const old = D.asof < lastSession();
+  // Inputs shown only when something has to be typed (12-Dec-2026): GitHub's numbers are old, or it is a trading day
+  // after 09:10 and the desk's pre-open has not come in
+  { const n = ist(), m = n.getHours() * 60 + n.getMinutes(), wk = n.getDay() > 0 && n.getDay() < 6;
+    $('vIn').hidden = !(old || (wk && m >= 550 && !(window.DESKV && window.DESKV.date === iso(n)))) }
   $('auto').innerHTML = old ? `<span style="color:var(--big)">${D.made ? dmy(D.made.slice(0, 10)) + ' ' + NLX.t12(D.made) : dmy(D.asof)}</span>` : `<span style="color:var(--ok)">${D.made ? dmy(D.made.slice(0, 10)) + ' ' + NLX.t12(D.made) : dmy(D.asof)}</span>`;
   calc(); deskPre();
 }).catch(() => { $('auto').textContent = 'offline · last numbers'; deskPre() });
@@ -524,6 +528,7 @@ function or30Load() { return fetch('or30.json?t=' + Date.now(), { cache: 'no-sto
     $('oAuto').innerHTML = `<span style="color:var(--ok)">${dmy(today)} ${D.made && D.made.slice(0, 10) === today ? NLX.t12(D.made) : '9:45 AM'}</span>`;
   } else {
     const n = ist(), mins = n.getHours() * 60 + n.getMinutes(), wk = n.getDay() > 0 && n.getDay() < 6;
+    $('oIn').hidden = !(wk && mins >= 585 && mins < 960);     // shown only when today's 09:45 numbers are due and not in (12-Dec-2026)
     $('oAuto').textContent = wk && mins >= 585 && mins < 960 ? 'today not in yet · type it in or pull to refresh' : 'fills after 09:45 on trading days';
     if (wk && mins < 585) { try { if (localStorage.getItem('or30Filled') !== today) ['oo', 'oh', 'ol', 'op'].forEach(i => $(i).value = '') } catch (_) { } }
     if (!$('opc').value && $('pc').value) $('opc').value = $('pc').value;
