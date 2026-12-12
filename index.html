@@ -90,7 +90,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,
 .bar .hr{display:flex;align-items:center;gap:10px}
 .bar h1{white-space:nowrap}
 .ghead b{white-space:nowrap;flex:none}.ghead>span{text-align:right;margin-left:12px}
-body.snap #share,body.snap #refresh,body.snap .btns,body.snap .group.fold.shut,body.snap .setg{display:none!important}
+body.snap #share,body.snap #refresh,body.snap #oLvG,body.snap .btns,body.snap .group.fold.shut,body.snap .setg{display:none!important}
 .row select{grid-column:2;grid-row:1/span 2;width:100%;font:600 17px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:right;text-align-last:right;padding:10px 12px;min-height:44px;border:1px solid light-dark(transparent,#2b2f38);border-radius:10px;background:var(--field);color:var(--ink);-webkit-appearance:none;appearance:none}   /* folded sections are left out of the picture */
 #share{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--neon);color:#06210a;font-size:14px;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--neon) 55%,transparent)}
 #share[disabled]{opacity:.6}
@@ -185,7 +185,7 @@ tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 button{font:600 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--calm);cursor:pointer}
 button:focus-visible{outline:2px solid var(--calm)}
 </style>
-  <section class="group fold shut" data-k="vin">
+  <section class="group fold shut" data-k="vin" id="vIn">
     <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Inputs</b><span id="auto"></span></div>
     <div class="card">
       <div class="row"><label for="pc">PDC</label><input id="pc" class="num" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint">Nifty, yesterday's close</div></div>
@@ -213,7 +213,6 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
         <tbody id="vTab"></tbody>
       </table>
     </div>
-    <p class="foot" id="hist">Nifty days 17/11/2020 to 03/12/2026. Expected = the middle day for that score, at PDC.</p>
   </section>
   </div>
   <div id="pgOr" hidden>
@@ -224,11 +223,11 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
     <div class="tiles" id="oTiles"><div class="tile wide"><span>Enter the 09:45 numbers below</span></div></div>
   </section>
   <section class="group" id="oSumG" hidden><div class="card sumc" id="oSum"></div></section>
-  <section class="group">
+  <section class="group" id="oLvG">
     <div class="ghead"><b>Levels</b><span id="oRange"></span></div>
     <div class="card" id="oLv"><div class="row lv"><span class="mu2">Enter the numbers below to see the levels</span></div></div>
   </section>
-  <section class="group fold shut" data-k="oin">
+  <section class="group fold shut" data-k="oin" id="oIn">
     <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Inputs</b><span id="oAuto"></span></div>
     <div class="card">
       <div class="row"><label for="opc">PDC</label><input id="opc" class="num" inputmode="decimal" autocomplete="off" placeholder="0"><div class="hint">Nifty, yesterday's close</div></div>
@@ -244,14 +243,12 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
     <div class="card"><table aria-label="OR30 direction history">
       <thead><tr><th>At 09:45</th><th>Days</th><th>High first</th><th>Low first</th><th>Up close</th></tr></thead>
       <tbody id="oSide"></tbody></table></div>
-    <p class="foot">High first / Low first = which side of the 09:15–09:45 range broke first after 09:45. Up close = closed above the open.</p>
   </section>
   <section class="group fold shut" data-k="osize">
     <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>History · size</b><span>first 30 min, % of the open</span></div>
     <div class="card"><table aria-label="OR30 size history">
       <thead><tr><th>Range</th><th>Days</th><th>Big day</th><th>Day range</th></tr></thead>
       <tbody id="oSize"></tbody></table></div>
-    <p class="foot" id="oHist">1,234 Nifty days of 15-minute data, 07/12/2021 to 07/12/2026 (the desk's last 5 years) — kept up to date by GitHub every evening. Big day = 0.9%+ between the day's high and low.</p>
   </section>
   </div>
   <div id="pgLog" hidden>
@@ -270,7 +267,6 @@ tr.on td{background:light-dark(#eef4ff,#14243a);font-weight:700}
   <section class="group fold shut" data-k="lgnum">
     <div class="ghead" role="button" tabindex="0" aria-expanded="false"><b>Show the numbers</b><span id="lgSpan"></span></div>
     <div class="card"><table aria-label="Hit rates"><thead><tr><th>Period</th><th>Vol day type</th><th>Vol target</th><th>OR30 direction</th><th>OR30 target</th></tr></thead><tbody id="lgRates"></tbody></table></div>
-    <p class="foot">Vol day type = BIG days that moved 0.9%+, QUIET days that stayed smaller, NORMAL days within 25% of the expected size. OR30 direction = UP / DOWN days that closed on that side of the open, WAIT days that closed inside the 09:15–09:45 range. Vol target / OR30 target = EITHER level reached (up or down), within ⅛ of the expected size (Vol) or of the 09:15–09:45 range (OR30); every day is judged. Saved by GitHub every trading day and kept for 5 years; Vol uses the desk's 09:10 pre-open when the desk sent it, otherwise the 09:15 open (Yahoo has no pre-open price).</p>
   </section>
   </div>
   <section class="group setg fold shut" id="setG" data-k="set">
@@ -389,7 +385,6 @@ fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.jso
   if (Array.isArray(D.exp) && D.exp.length === 6) VEXP = D.exp;
   const old = D.asof < lastSession();
   $('auto').innerHTML = old ? `<span style="color:var(--big)">${D.made ? dmy(D.made.slice(0, 10)) + ' ' + NLX.t12(D.made) : dmy(D.asof)}</span>` : `<span style="color:var(--ok)">${D.made ? dmy(D.made.slice(0, 10)) + ' ' + NLX.t12(D.made) : dmy(D.asof)}</span>`;
-  $('hist').textContent = `${(D.days || 0).toLocaleString('en-IN')} Nifty days from ${dmy(D.from)} to ${dmy(D.asof)}, the last 5 years, rebuilt automatically every evening. Expected = the middle day for that score, at PDC.`;
   calc(); deskPre();
 }).catch(() => { $('auto').textContent = 'offline · last numbers'; deskPre() });
 // ---- Pre-Open from the desk (10-Dec-2026): the desk sends its 09:10 pre-open price to today.json, so the levels here
@@ -402,6 +397,7 @@ function deskPre() {
     if ($('pre').value && $('pre').value !== auto) return;
     $('pre').value = String(T.pre); try { localStorage.setItem('niftyPreAuto', String(T.pre)); localStorage.setItem('niftyPreDay', T.date) } catch (_) { }
     calc(); $('hGap').textContent += ` · from the desk${T.at ? ' at ' + T.at : ''}`;
+    $('vIn').hidden = true;                                  // every input filled by GitHub + the desk: no Inputs section (12-Dec-2026)
   }).catch(() => { });
 }
 // every 30 s from 09:10 to 11:00 until today's pre-open from the desk is in (10-Dec-2026: also when yesterday's is still shown)
@@ -497,8 +493,7 @@ function calc() {
         ? `Nifty closed above the open <b>${E[4]}%</b> of the time (all days ${S[4]}%)${eu >= 1 ? `; typical move above ${fmt(hi)}: +${fmt(eu)} pts → ${fmt(hi + eu)}` : ''}.`
         : q === 0
         ? `Nifty closed below the open <b>${100 - E[4]}%</b> of the time (all days ${100 - S[4]}%)${ed >= 1 ? `; typical move below ${fmt(lo)}: −${fmt(ed)} pts → ${fmt(lo - ed)}` : ''}.`
-        : `closed above the open ${E[4]}%, broke the high first ${E[2]}%, the low first ${E[3]}% — still no clear side.`) + `</p>` })() +
-    `<p class="s">Based on ${ODAYS.toLocaleString('en-IN')} past days of 15-minute data. ${Z[2]}% of days with a first 30 minutes like this had a range of 0.9% or more.</p>`;
+        : `closed above the open ${E[4]}%, broke the high first ${E[2]}%, the low first ${E[3]}% — still no clear side.`) + `</p>` })();
   $('oSumG').hidden = false;
   const row = (k, sub, v, vs, cls, t) => `<div class="row lv ${t || ''}"><div class="k">${k}<small>${sub}</small></div><div class="v ${cls || ''}">${v}<small>${vs}</small></div></div>`;
   $('oLv').innerHTML =
@@ -520,11 +515,12 @@ calc();
 function or30Load() { return fetch('or30.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(D => {
   if (!D) { $('oAuto').textContent = 'manual entry'; return }
   if (Array.isArray(D.size) && D.size.length === 3 && D.days) { SIZE = D.size; SIDE = D.side; CUTS = D.cuts || CUTS; BIG = D.big || BIG; ODAYS = D.days; if (Array.isArray(D.side_exp) && D.side_exp.length === 3) SIDEX = D.side_exp;
-    $('oHist').textContent = `${D.days} Nifty days of 15-minute data from Yahoo, ${dmy(D.from)} to ${dmy(D.to)} — adds each new day every evening and keeps the last 5 years. Big day = ${BIG}%+ between the day's high and low.` }
+  }
   const T = D.today, today = iso(ist());
   if (T && T.date === today) {
     let last = null; try { last = localStorage.getItem('or30Filled') } catch (_) { }
     if (last !== today) { $('opc').value = T.pc; $('oo').value = T.o; $('oh').value = T.orh; $('ol').value = T.orl; $('op').value = T.p945; try { localStorage.setItem('or30Filled', today) } catch (_) { } }
+    $('oIn').hidden = true;                                  // filled by GitHub / the desk: no Inputs section (12-Dec-2026)
     $('oAuto').innerHTML = `<span style="color:var(--ok)">${dmy(today)} ${D.made && D.made.slice(0, 10) === today ? NLX.t12(D.made) : '9:45 AM'}</span>`;
   } else {
     const n = ist(), mins = n.getHours() * 60 + n.getMinutes(), wk = n.getDay() > 0 && n.getDay() < 6;
