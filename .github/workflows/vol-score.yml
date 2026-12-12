@@ -1,69 +1,74 @@
-# Vol Score — will today be a big Nifty day?
-
-Worked out at **09:08** (when the pre-open price is known), before the market opens.
-Same rules as the **Vol** card on the SK-I tab of the Trading Desk.
-History: Nifty daily data 17/11/2020 to 03/12/2026 (copied 04/12/2026).
-
-## 1. The four checks
-
-| Check | Where to find it | +1 | +2 |
-|---|---|---|---|
-| India VIX, yesterday's close | VIX quote | 15.6 or more | 18.9 or more |
-| Average day range, last 10 days (high to low) | Daily Nifty chart, **ATR (10)** | 1.05% of the close or more (≈ 270 pts) | 1.26% or more (≈ 325 pts) |
-| Opening gap (today's open vs yesterday's close, up or down) | Pre-open price at 09:08 − yesterday's close | 0.35% or more (≈ 90 pts) | 0.6% or more (≈ 155 pts) |
-| Yesterday's move (close to close, up or down) | Yesterday's change | 1% or more (≈ 255 pts) | – |
-
-Points in brackets are for Nifty ≈ 25,600. If Nifty moves a lot, use the % figures.
-ATR counts gaps, so it runs slightly higher than the desk's own 10-day range: right on a cut-off, take the lower score.
-
-**Score = add up the points (0 to 7).**
-
-## 2. Look up the expected range
-
-| Score | Past days | Big day (high to low 0.9%+) | Expected day range | At Nifty ≈ 25,600 |
-|---|---|---|---|---|
-| 0 | 460 | 26% | 0.71% | ≈ 183 pts |
-| 1 | 308 | 46% | 0.85% | ≈ 218 pts |
-| 2 | 211 | 56% | 0.94% | ≈ 240 pts |
-| 3 | 165 | 53% | 0.93% | ≈ 238 pts |
-| 4 | 128 | 75% | 1.14% | ≈ 291 pts |
-| 5 or more | 215 | 84% | 1.34% | ≈ 344 pts |
-
-In one line: **0–1 = quiet (~200 pts) · 2–3 = normal (~240) · 4+ = big (~300+).**
-
-## 3. The formula
-
-**Expected day range (pts) = median range % of past days with the same score × yesterday's close ÷ 100**
-
-1. For every past day: range % = (high − low) ÷ previous close × 100.
-2. Score each past day with the same four checks, using only what was known before its open.
-3. Group the days by score and take the **median** (middle) range of each group.
-4. Multiply today's group median by yesterday's close.
-
-Example, 04/12/2026: VIX 15.36 (+0), 10-day range 1.44% (+2), gap +0.25% (+0), yesterday's move 0.22% (+0) → score 2 → 0.938% × 25,613.65 ÷ 100 ≈ **240 pts**.
-(Actual day: high 25,802.65, low 25,457.15 → 345 pts, a big day — the 56% side.)
-
-Median, not average: half the past days moved more, half less, and a few huge days do not pull it up.
-
-## 4. How good is it? (backtest)
-
-Built on 2020–2024 (1,010 days), tested on 2025–2026 (477 days it had never seen):
-
-| Score | Days | Big day — said | Big day — happened | Days at or above Expected |
-|---|---|---|---|---|
-| 0 | 193 | 27% | 25% | 50% |
-| 1 | 91 | 46% | 47% | 53% |
-| 2 | 67 | 56% | 57% | 49% |
-| 3 | 56 | 50% | 59% | 59% |
-| 4 | 36 | 74% | 78% | 44% |
-| 5+ | 34 | 84% | 85% | 53% |
-
-- The chances held: what it said matched what happened.
-- Expected range is the middle day, not a target: about half of days were bigger, half smaller; within ±25% of it about half the time.
-- Average miss 74 pts, against 83 pts for one fixed guess every day.
-- These are past frequencies, not a forecast or advice.
-
-## 5. Files
-
-- **Vol Score.html** — the calculator; open it in any browser (or add it to an iPhone home screen from the claude.ai link). Your numbers are remembered in that browser.
-- The history table is a copy as of 04/12/2026; refresh it every month or two from the desk.
+# Vol Score + OR30 data (Satish, 4-Dec-2026; OR30 added 7-Dec-2026): fills data.json and or30.json for the iPhone app
+# on GitHub's servers — no PC needed.  All from Yahoo Finance.
+#   Vol  : Monday-Friday 16:30, 18:30, 21:30 IST and 07:30, 08:45 IST next morning (a late or failed run is caught by the next).
+#   OR30 : Monday-Friday 09:50, 10:05 and 10:30 IST for today's 09:15-09:45 numbers (GitHub can start a few minutes late),
+#          and every evening run adds the finished day to the OR30 history (or30_days.json).
+#   Log  : the prediction log (pred_log.json): the day's calls from the morning runs; the day's result from 19:00 IST
+#          (19:05, 20:00, 21:30 and the next morning's runs), missing days filled.  Days the desk sent (src "desk",
+#          phone_log.py on the PC, whenever the PC is on) are kept as the desk sent them (11-Dec-2026).
+# "Run workflow" on the Actions tab runs it at once.
+# 09:46 IST on time (9-Dec-2026): GitHub often starts scheduled runs late, so an outside timer (cron-job.org) starts
+# this workflow at 09:46 and 09:49 IST Monday-Friday through the GitHub API (workflow_dispatch); the schedule below is the backup.
+# The Actions list keeps only the runs of the last 2 trading days (older ones are deleted by the last step, 7-Dec-2026).
+name: Vol Score data
+on:
+  schedule:
+    - cron: "20 4 * * 1-5"    # 09:50 IST  OR30
+    - cron: "35 4 * * 1-5"    # 10:05 IST  OR30
+    - cron: "0 5 * * 1-5"     # 10:30 IST  OR30
+    - cron: "0 11 * * 1-5"    # 16:30 IST
+    - cron: "0 13 * * 1-5"    # 18:30 IST
+    - cron: "35 13 * * 1-5"   # 19:05 IST  Log: the day's result (from 19:00, 11-Dec-2026)
+    - cron: "30 14 * * 1-5"   # 20:00 IST  Log (backup)
+    - cron: "0 16 * * 1-5"    # 21:30 IST
+    - cron: "0 2 * * 2-6"     # 07:30 IST next morning
+    - cron: "15 3 * * 2-6"    # 08:45 IST next morning
+  workflow_dispatch:
+concurrency:          # two runs close together wait for each other instead of clashing (9-Dec-2026)
+  group: vol-score-data
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: write      # to delete old run history (last step)
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance
+      - run: python update_vol.py
+      - run: python update_or30.py
+      - run: python update_log.py
+      - name: Save data.json, or30.json, or30_days.json, pred_log.json
+        run: |
+          git config user.name "vol-score-bot"
+          git config user.email "vol-score-bot@users.noreply.github.com"
+          git add data.json or30.json or30_days.json pred_log.json 2>/dev/null || git add -A -- '*.json'
+          git diff --cached --quiet || (git commit -m "Vol Score + OR30 data $(date -u +'%F %H:%M')" && (git push || (git pull --rebase && git push)))
+      - name: Keep only the last 2 trading days of run history
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          THIS_RUN: ${{ github.run_id }}
+        run: |
+          gh api --paginate "repos/$REPO/actions/runs?per_page=100" --jq '.workflow_runs[] | "\(.id) \(.created_at)"' > runs.txt || exit 0
+          python3 - <<'PY' > old.txt
+          import os
+          from datetime import datetime, timedelta
+          runs = []
+          for line in open("runs.txt"):
+              rid, ts = line.split()
+              d = (datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ") + timedelta(hours=5, minutes=30)).date()   # IST date
+              runs.append((rid, d))
+          days = sorted({d for _, d in runs if d.weekday() < 5}, reverse=True)[:2]    # the last 2 trading days with runs
+          for rid, d in runs:
+              if d not in days and rid != os.environ["THIS_RUN"]:
+                  print(rid)
+          PY
+          for id in $(cat old.txt); do gh api -X DELETE "repos/$REPO/actions/runs/$id" >/dev/null 2>&1 || true; done
+          echo "Deleted $(wc -l < old.txt) old runs"
+          rm -f runs.txt old.txt
