@@ -158,6 +158,7 @@ def main():
     now = datetime.now(IST)
     today, hm = now.date().isoformat(), now.strftime("%H:%M")
     L = jload(LOG_FILE, {})
+    L.pop("_made", None)                                    # when the log was last written (IST), for the app (12-Dec-2026)
     D, O = jload("data.json", {}), jload("or30.json", {})
     hol = set(jload("holidays.json", {}).get("days") or [])
     T = O.get("today") or {}
@@ -211,8 +212,9 @@ def main():
             rescore(e)
     cut = (now.date() - timedelta(days=KEEP_DAYS)).isoformat()
     L = {d: v for d, v in L.items() if d >= cut}            # the last 5 years only
+    L["_made"] = now.strftime("%Y-%m-%d %H:%M")
     save(L)
-    print("pred_log.json:", len(L), "days", ", ".join(f"{d}:{sorted(L[d])}" for d in sorted(L)[-3:]))
+    print("pred_log.json:", len(L) - 1, "days", ", ".join(f"{d}:{sorted(L[d])}" for d in sorted(L)[-4:-1]))
 
 
 if __name__ == "__main__":
