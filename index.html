@@ -95,6 +95,7 @@ body.snap #share,body.snap #refresh,body.snap #oLvG,body.snap .btns,body.snap .g
 #share{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--neon);color:#06210a;font-size:14px;font-weight:700;box-shadow:0 0 12px color-mix(in srgb,var(--neon) 55%,transparent)}
 #share[disabled]{opacity:.6}
 html,body{overflow-x:hidden;max-width:100%}
+.sync{font-size:12.5px;color:var(--mute);margin:-4px 2px 10px;line-height:1.45}.sync b{color:var(--neon);font-weight:800}.sync .old{color:var(--big)}
 .chips .chip{white-space:normal;max-width:100%;line-height:1.3}
 #refresh{display:inline-flex;align-items:center;justify-content:center;min-height:34px;min-width:34px;padding:0 10px;margin-right:6px;border-radius:999px;background:transparent;color:var(--neon);border:1.5px solid var(--neon);font-size:14px;font-weight:700}
 #refresh[disabled]{opacity:.6}
@@ -156,6 +157,7 @@ tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 </style>
 <main class="app">
   <header class="bar"><h1 id="ttl">SK</h1><span class="hr"><span class="d num" id="today"></span><button id="refresh" type="button" aria-label="Get the latest numbers and app now">↻</button><button id="share" type="button" aria-label="Share this tab as a picture"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share</button></span></header>
+  <div class="sync" id="sync">Last sync …</div>
   <nav class="seg" role="tablist"><button type="button" id="tVol" role="tab" aria-selected="true">Vol · 09:10</button><button type="button" id="tOr" role="tab" aria-selected="false">OR30 · 09:45</button><button type="button" id="tLog" role="tab" aria-selected="false">Log</button></nav>
   <div id="pgVol">
 
@@ -622,7 +624,7 @@ setTimeout(() => { if ($('pc').value && (!$('opc').value || localStorage.getItem
       return `<tr><td>${l} <span class="mu2">${b.length}d</span></td><td>${pc(cnt(b, vok))}</td><td>${pc(cnt(b, vhit))}</td><td>${pc(cnt(b, dir))}</td><td>${pc(cnt(b, tgt))}</td></tr>` }).join('');
   }
   document.querySelectorAll('#lgPer button').forEach(b => b.onclick = () => { N = +b.dataset.n; try { localStorage.setItem('logN', String(N)) } catch (_) { } paint() });
-  fetch('pred_log.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { L = j || {}; paint() }).catch(() => { L = {}; paint() });
+  fetch('pred_log.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => { L = {}; Object.keys(j || {}).forEach(k => { if (/^\d{4}-\d\d-\d\d$/.test(k)) L[k] = j[k] }); paint() }).catch(() => { L = {}; paint() });
 }
 </script>
 <script src="screenshot.js"></script>
@@ -671,6 +673,23 @@ document.querySelectorAll('.group.fold').forEach(g => {
   });
   $('shX').addEventListener('click', () => { $('sheet').hidden = true });
   $('sheet').addEventListener('click', ev => { if (ev.target.id === 'sheet') $('sheet').hidden = true });
+}
+</script>
+<script>
+// ---- Last sync (Satish, 12-Dec-2026): when each part last came in, DD/MM/YY HH:MM IST
+{
+  const f = t => t ? t.slice(8, 10) + '/' + t.slice(5, 7) + '/' + t.slice(2, 4) + ' ' + t.slice(11, 16) : null;
+  const get = n => fetch(n + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  Promise.all([get('data.json'), get('today.json'), get('or30.json'), get('pred_log.json')]).then(([D, T, O, L]) => {
+    const vt = [D && D.made, T && T.date && T.sent ? T.date + ' ' + T.sent : null].filter(Boolean).sort().pop() || null;
+    const ot = (O && O.today && O.today.src === 'desk' && O.today.date && O.made) ? O.made : O && O.made;
+    const lt = L && L._made;
+    const all = [vt, ot, lt].filter(Boolean).sort(), last = all.pop();
+    const n = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 6e4), age = last ? (n - new Date(last.replace(' ', 'T'))) / 36e5 : 99;
+    const part = (k, t) => `${k} ${t ? f(t) : '–'}`;
+    document.getElementById('sync').innerHTML = `Last sync <b class="${age > 72 ? 'old' : ''}">${last ? f(last) + ' IST' : '–'}</b> · ` +
+      [part('Vol', vt), part('OR30', ot), part('Log', lt)].join(' · ');
+  });
 }
 </script>
 <script>
